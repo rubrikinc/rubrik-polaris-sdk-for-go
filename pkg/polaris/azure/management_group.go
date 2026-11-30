@@ -21,6 +21,7 @@
 package azure
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -72,8 +73,9 @@ type ManagementGroupHierarchySubscription struct {
 	IneligibilityReason string
 }
 
-// ManagementGroupHierarchy is a flat listing. If the query recurses,
-// Subscriptions includes descendant subscriptions, without parent IDs.
+// ManagementGroupHierarchy is a flat listing. Both slices are sorted by Azure
+// native ID. If the query recurses, Subscriptions includes descendant
+// subscriptions, without parent IDs.
 type ManagementGroupHierarchy struct {
 	ManagementGroups []ManagementGroup
 	Subscriptions    []ManagementGroupHierarchySubscription
@@ -209,6 +211,12 @@ func (a API) managementGroupHierarchy(ctx context.Context, sessionID uuid.UUID, 
 		}
 	}
 
+	slices.SortFunc(result.ManagementGroups, func(a, b ManagementGroup) int {
+		return strings.Compare(a.NativeID, b.NativeID)
+	})
+	slices.SortFunc(result.Subscriptions, func(a, b ManagementGroupHierarchySubscription) int {
+		return bytes.Compare(a.NativeID[:], b.NativeID[:])
+	})
 	return result, nil
 }
 

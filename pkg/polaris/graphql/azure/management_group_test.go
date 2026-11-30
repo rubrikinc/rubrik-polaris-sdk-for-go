@@ -43,7 +43,7 @@ func TestListManagementGroupHierarchy(t *testing.T) {
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer assert.Context(t, ctx, cancel)
 
-	subID := uuid.New()
+	subID := uuid.MustParse("00000000-0000-4000-8000-000000000001")
 	var vars map[string]any
 	srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, req *http.Request) {
 		var body struct {

@@ -217,10 +217,12 @@ func TestRemoveManagementGroupFeatureUsesSessionDelete(t *testing.T) {
 	}
 }
 
-// TestManagementGroupHierarchy checks the default eligibility feature and that
-// the high-level API splits the flat wire entities without inventing parents.
+// TestManagementGroupHierarchy checks the default eligibility feature and
+// that the mixed wire entities are split and sorted by native ID.
 func TestManagementGroupHierarchy(t *testing.T) {
-	sessionID, subID := uuid.New(), uuid.New()
+	sessionID := uuid.New()
+	firstSub := uuid.MustParse("00000000-0000-4000-8000-000000000001")
+	lastSub := uuid.MustParse("f0000000-0000-4000-8000-000000000002")
 	srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Query     string `json:"query"`
@@ -244,9 +246,11 @@ func TestManagementGroupHierarchy(t *testing.T) {
 				t.Error("invalid hierarchy request")
 			}
 			fmt.Fprintf(w, `{"data":{"result":{"entities":[
-				{"entity":{"__typename":"AzureManagementGroup","nativeId":"named-child","name":"Child","isAuthorized":true}},
-				{"entity":{"__typename":"CloudAccountsAzureSubscription","nativeId":%q,"name":"Nested Subscription"},"isEligible":true}
-			]}}}`, subID)
+				{"entity":{"__typename":"AzureManagementGroup","nativeId":"z-child","name":"A Child"}},
+				{"entity":{"__typename":"CloudAccountsAzureSubscription","nativeId":%q,"name":"A Direct Subscription"}},
+				{"entity":{"__typename":"CloudAccountsAzureSubscription","nativeId":%q,"name":"Z Nested Subscription"},"isEligible":true},
+				{"entity":{"__typename":"AzureManagementGroup","nativeId":"a-child","name":"Z Child","isAuthorized":true}}
+			]}}}`, lastSub, firstSub)
 		default:
 			t.Errorf("unexpected request: %s", request.Query)
 			w.WriteHeader(http.StatusBadRequest)
@@ -260,11 +264,19 @@ func TestManagementGroupHierarchy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(h.ManagementGroups) != 1 || h.ManagementGroups[0].NativeID != "named-child" || !h.ManagementGroups[0].IsAuthorized {
-		t.Errorf("unexpected groups: %+v", h.ManagementGroups)
+	wantGroups := []ManagementGroup{
+		{NativeID: "a-child", Name: "Z Child", IsAuthorized: true},
+		{NativeID: "z-child", Name: "A Child"},
 	}
-	if len(h.Subscriptions) != 1 || h.Subscriptions[0].NativeID != subID || !h.Subscriptions[0].IsEligible {
-		t.Errorf("unexpected subscriptions: %+v", h.Subscriptions)
+	if !slices.Equal(h.ManagementGroups, wantGroups) {
+		t.Errorf("management groups = %+v, want %+v", h.ManagementGroups, wantGroups)
+	}
+	wantSubs := []ManagementGroupHierarchySubscription{
+		{NativeID: firstSub, Name: "Z Nested Subscription", IsEligible: true},
+		{NativeID: lastSub, Name: "A Direct Subscription"},
+	}
+	if !slices.Equal(h.Subscriptions, wantSubs) {
+		t.Errorf("subscriptions = %+v, want %+v", h.Subscriptions, wantSubs)
 	}
 }
 

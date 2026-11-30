@@ -53,6 +53,53 @@ func TestCloudNativeConfigProtection(t *testing.T) {
 	}
 }
 
+func TestAzureSubscriptionRegionAlignment(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		alignment AzureRegionAlignment
+		features  []string
+	}{
+		{
+			name:      "Cloud Discovery",
+			alignment: AzureRegionAlignmentCloudDiscovery,
+			features: []string{
+				AzureSQLDBProtection, AzureSQLMIProtection, CloudDiscovery,
+				CloudNativeBlobProtection, CloudNativeProtection,
+				CyberRecoveryDataClassificationData, CyberRecoveryDataClassificationMetadata,
+				DSPMData, DSPMMetadata, LaminarTargetApplication, LaminarTargetManagedIdentity,
+			},
+		},
+		{
+			name:      "independent",
+			alignment: AzureRegionAlignmentIndependent,
+			features: []string{
+				AzurePostgresFlexibleServerProtection, CloudCostReport, CloudNativeArchival,
+				CloudNativeArchivalEncryption, CloudNativeUEMKeyManagement, Exocompute, ServerAndApps,
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var got []string
+			for name := range featureInfoMap {
+				if (Feature{Name: name}).AzureSubscriptionRegionAlignment() == test.alignment {
+					got = append(got, name)
+				}
+			}
+			slices.Sort(got)
+			slices.Sort(test.features)
+			if !slices.Equal(got, test.features) {
+				t.Errorf("classified features = %v, want %v", got, test.features)
+			}
+		})
+	}
+
+	for _, name := range []string{AzureCosmosNoSQLProtection, RDSProtection, "UNKNOWN_FUTURE_FEATURE", ""} {
+		if got := (Feature{Name: name}).AzureSubscriptionRegionAlignment(); got != AzureRegionAlignmentUnknown {
+			t.Errorf("alignment for %q = %v, want unknown", name, got)
+		}
+	}
+}
+
 func TestAccountTypeFeatures(t *testing.T) {
 	for name, features := range map[string][]Feature{
 		"AWSCloudFormationFeatures":       AWSCloudFormationFeatures(),
