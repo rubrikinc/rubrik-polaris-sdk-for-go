@@ -154,6 +154,16 @@ var deleteGlobalSlaQuery = `mutation SdkGolangDeleteGlobalSla($id: UUID!) {
     }
 }`
 
+// gitHubSlaConfigFlags GraphQL query
+var gitHubSlaConfigFlagsQuery = `query SdkGolangGitHubSlaConfigFlags {
+    developerCollaboration: singleUnifiedFeatureFlag(input: { key: "REL_ENABLE_GITHUB_DEVELOPER_COLLABORATION" }) {
+        variant
+    }
+    actionsProtection: singleUnifiedFeatureFlag(input: { key: "REL_ENABLE_GITHUB_ACTIONS_PROTECTION" }) {
+        variant
+    }
+}`
+
 // slaDomain GraphQL query
 var slaDomainQuery = `query SdkGolangSlaDomain($slaDomainId: UUID!) {
     result: slaDomain(id: $slaDomainId) {
@@ -415,8 +425,395 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
                 unit
             }
         }
-        # Keep this selection on one line for the feature-gated read fallback.
-        githubSlaConfig { isDeveloperCollaborationEnabled }
+        icebergSlaConfig {
+            fallbackToLatest
+            snapshotSelectionStrategy
+            tagRegex
+        }
+    }
+    objectTypes
+    retentionLockMode
+    replicationSpecsV2 {
+        awsRegion
+        awsTarget {
+            accountId
+            region
+        }
+        azureRegion
+        azureTarget {
+            subscriptionId
+            region
+        }
+        replicationPairs {
+            sourceCluster {
+                id
+            }
+            targetCluster {
+                id
+            }
+        }
+        retentionDuration {
+            duration
+            unit
+        }
+        replicationLocalRetentionDuration {
+            duration
+            unit
+        }
+        cascadingArchivalSpecs {
+            archivalThreshold {
+                duration
+                unit
+            }
+            archivalTieringSpec {
+                isInstantTieringEnabled
+                minAccessibleDurationInSeconds
+                coldStorageClass
+                shouldTierExistingSnapshots
+            }
+            frequency
+            archivalLocation {
+                id
+                name
+            }
+            archivalLocationToClusterMapping {
+                cluster {
+                    id
+                    name
+                }
+                location {
+                    id
+                    name
+                }
+            }
+        }
+    }
+    snapshotSchedule {
+        minute {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+        }
+        hourly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+        }
+        daily {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+        }
+        weekly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfWeek
+        }
+        monthly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfMonth
+        }
+        quarterly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfQuarter
+            quarterStartMonth
+        }
+        yearly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfYear
+            yearStartMonth
+        }
+    }
+    version
+}`
+
+// slaDomainWithGitHubConfig GraphQL query
+var slaDomainWithGitHubConfigQuery = `query SdkGolangSlaDomainWithGitHubConfig($slaDomainId: UUID!) {
+    result: slaDomain(id: $slaDomainId) {
+        ...GlobalSlaReplyFields
+        objectSpecificConfigs {
+            githubSlaConfig {
+                isDeveloperCollaborationEnabled
+            }
+        }
+    }
+}
+fragment GlobalSlaReplyFields on GlobalSlaReply {
+    backupType
+    archivalSpecs {
+        frequencies
+        threshold
+        thresholdUnit
+        storageSetting {
+            id
+            name
+        }
+        archivalLocationToClusterMapping {
+            cluster {
+                id
+                name
+            }
+            location {
+                id
+                name
+            }
+        }
+        archivalTieringSpec {
+            isInstantTieringEnabled
+            minAccessibleDurationInSeconds
+            coldStorageClass
+            shouldTierExistingSnapshots
+        }
+    }
+    backupLocationSpecs {
+        archivalGroup {
+            id
+        }
+    }
+    backupWindows {
+        durationInHours
+        startTimeAttributes {
+            dayOfWeek {
+                day
+            }
+            hour
+            minute
+        }
+    }
+    description
+    firstFullBackupWindows {
+        durationInHours
+        startTimeAttributes {
+            dayOfWeek {
+                day
+            }
+            hour
+            minute
+        }
+    }
+    id
+    isArchived
+    isRetentionLockedSla
+    localRetentionLimit {
+        duration
+        unit
+    }
+    name
+    objectSpecificConfigs {
+        awsNativeDynamoDbSlaConfig {
+            cmkAliasForPrimaryBackup
+        }
+        awsNativeS3SlaConfig {
+            archivalLocationId
+            archivalLocationName
+            continuousBackupRetentionInDays
+        }
+        awsRdsConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
+        azureBlobConfig {
+            backupLocationId
+            backupLocationName
+            continuousBackupRetentionInDays
+        }
+        azurePostgresFlexibleServerConfig {
+            backupRetentionInDays
+        }
+        azureSqlDatabaseDbConfig {
+            logRetentionInDays
+            ltrConfig {
+                weeklyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                monthlyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                yearlyBackupRetention {
+                    ltrRetention {
+                        retention
+                        retentionUnit
+                    }
+                    weekOfYear
+                }
+            }
+        }
+        azureSqlManagedInstanceDbConfig {
+            logRetentionInDays
+            ltrConfig {
+                weeklyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                monthlyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                yearlyBackupRetention {
+                    ltrRetention {
+                        retention
+                        retentionUnit
+                    }
+                    weekOfYear
+                }
+            }
+        }
+        vmwareVmConfig {
+            logRetentionSeconds
+        }
+        sapHanaConfig {
+            incrementalFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+            differentialFrequency {
+                duration
+                unit
+            }
+            storageSnapshotConfig {
+                frequency {
+                    duration
+                    unit
+                }
+                retention {
+                    duration
+                    unit
+                }
+            }
+        }
+        db2Config {
+            incrementalFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+            differentialFrequency {
+                duration
+                unit
+            }
+            logArchivalMethod
+        }
+        mssqlConfig {
+            frequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        oracleConfig {
+            frequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+            hostLogRetention {
+                duration
+                unit
+            }
+        }
+        mongoConfig {
+            logFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        managedVolumeSlaConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
+        postgresDbClusterSlaConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
+        mysqldbSlaConfig {
+            logFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        ncdSlaConfig {
+            minutelyBackupLocations
+            hourlyBackupLocations
+            dailyBackupLocations
+            weeklyBackupLocations
+            monthlyBackupLocations
+            quarterlyBackupLocations
+            yearlyBackupLocations
+        }
+        informixSlaConfig {
+            incrementalFrequency {
+                duration
+                unit
+            }
+            incrementalRetention {
+                duration
+                unit
+            }
+            logFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        gcpCloudSqlConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
         icebergSlaConfig {
             fallbackToLatest
             snapshotSelectionStrategy
@@ -807,8 +1204,401 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
                 unit
             }
         }
-        # Keep this selection on one line for the feature-gated read fallback.
-        githubSlaConfig { isDeveloperCollaborationEnabled }
+        icebergSlaConfig {
+            fallbackToLatest
+            snapshotSelectionStrategy
+            tagRegex
+        }
+    }
+    objectTypes
+    retentionLockMode
+    replicationSpecsV2 {
+        awsRegion
+        awsTarget {
+            accountId
+            region
+        }
+        azureRegion
+        azureTarget {
+            subscriptionId
+            region
+        }
+        replicationPairs {
+            sourceCluster {
+                id
+            }
+            targetCluster {
+                id
+            }
+        }
+        retentionDuration {
+            duration
+            unit
+        }
+        replicationLocalRetentionDuration {
+            duration
+            unit
+        }
+        cascadingArchivalSpecs {
+            archivalThreshold {
+                duration
+                unit
+            }
+            archivalTieringSpec {
+                isInstantTieringEnabled
+                minAccessibleDurationInSeconds
+                coldStorageClass
+                shouldTierExistingSnapshots
+            }
+            frequency
+            archivalLocation {
+                id
+                name
+            }
+            archivalLocationToClusterMapping {
+                cluster {
+                    id
+                    name
+                }
+                location {
+                    id
+                    name
+                }
+            }
+        }
+    }
+    snapshotSchedule {
+        minute {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+        }
+        hourly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+        }
+        daily {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+        }
+        weekly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfWeek
+        }
+        monthly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfMonth
+        }
+        quarterly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfQuarter
+            quarterStartMonth
+        }
+        yearly {
+            basicSchedule {
+                frequency
+                retention
+                retentionUnit
+            }
+            dayOfYear
+            yearStartMonth
+        }
+    }
+    version
+}`
+
+// slaDomainsWithGitHubConfig GraphQL query
+var slaDomainsWithGitHubConfigQuery = `query SdkGolangSlaDomainsWithGitHubConfig($after: String, $filter: [GlobalSlaFilterInput!]) {
+    result: slaDomains(sortBy: NAME, sortOrder: ASC, after: $after, filter: $filter) {
+        nodes {
+            ...GlobalSlaReplyFields
+            objectSpecificConfigs {
+                githubSlaConfig {
+                    isDeveloperCollaborationEnabled
+                }
+            }
+        }
+        pageInfo {
+            endCursor
+            hasNextPage
+        }
+    }
+}
+fragment GlobalSlaReplyFields on GlobalSlaReply {
+    backupType
+    archivalSpecs {
+        frequencies
+        threshold
+        thresholdUnit
+        storageSetting {
+            id
+            name
+        }
+        archivalLocationToClusterMapping {
+            cluster {
+                id
+                name
+            }
+            location {
+                id
+                name
+            }
+        }
+        archivalTieringSpec {
+            isInstantTieringEnabled
+            minAccessibleDurationInSeconds
+            coldStorageClass
+            shouldTierExistingSnapshots
+        }
+    }
+    backupLocationSpecs {
+        archivalGroup {
+            id
+        }
+    }
+    backupWindows {
+        durationInHours
+        startTimeAttributes {
+            dayOfWeek {
+                day
+            }
+            hour
+            minute
+        }
+    }
+    description
+    firstFullBackupWindows {
+        durationInHours
+        startTimeAttributes {
+            dayOfWeek {
+                day
+            }
+            hour
+            minute
+        }
+    }
+    id
+    isArchived
+    isRetentionLockedSla
+    localRetentionLimit {
+        duration
+        unit
+    }
+    name
+    objectSpecificConfigs {
+        awsNativeDynamoDbSlaConfig {
+            cmkAliasForPrimaryBackup
+        }
+        awsNativeS3SlaConfig {
+            archivalLocationId
+            archivalLocationName
+            continuousBackupRetentionInDays
+        }
+        awsRdsConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
+        azureBlobConfig {
+            backupLocationId
+            backupLocationName
+            continuousBackupRetentionInDays
+        }
+        azurePostgresFlexibleServerConfig {
+            backupRetentionInDays
+        }
+        azureSqlDatabaseDbConfig {
+            logRetentionInDays
+            ltrConfig {
+                weeklyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                monthlyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                yearlyBackupRetention {
+                    ltrRetention {
+                        retention
+                        retentionUnit
+                    }
+                    weekOfYear
+                }
+            }
+        }
+        azureSqlManagedInstanceDbConfig {
+            logRetentionInDays
+            ltrConfig {
+                weeklyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                monthlyBackupRetention {
+                    retention
+                    retentionUnit
+                }
+                yearlyBackupRetention {
+                    ltrRetention {
+                        retention
+                        retentionUnit
+                    }
+                    weekOfYear
+                }
+            }
+        }
+        vmwareVmConfig {
+            logRetentionSeconds
+        }
+        sapHanaConfig {
+            incrementalFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+            differentialFrequency {
+                duration
+                unit
+            }
+            storageSnapshotConfig {
+                frequency {
+                    duration
+                    unit
+                }
+                retention {
+                    duration
+                    unit
+                }
+            }
+        }
+        db2Config {
+            incrementalFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+            differentialFrequency {
+                duration
+                unit
+            }
+            logArchivalMethod
+        }
+        mssqlConfig {
+            frequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        oracleConfig {
+            frequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+            hostLogRetention {
+                duration
+                unit
+            }
+        }
+        mongoConfig {
+            logFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        managedVolumeSlaConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
+        postgresDbClusterSlaConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
+        mysqldbSlaConfig {
+            logFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        ncdSlaConfig {
+            minutelyBackupLocations
+            hourlyBackupLocations
+            dailyBackupLocations
+            weeklyBackupLocations
+            monthlyBackupLocations
+            quarterlyBackupLocations
+            yearlyBackupLocations
+        }
+        informixSlaConfig {
+            incrementalFrequency {
+                duration
+                unit
+            }
+            incrementalRetention {
+                duration
+                unit
+            }
+            logFrequency {
+                duration
+                unit
+            }
+            logRetention {
+                duration
+                unit
+            }
+        }
+        gcpCloudSqlConfig {
+            logRetention {
+                duration
+                unit
+            }
+        }
         icebergSlaConfig {
             fallbackToLatest
             snapshotSelectionStrategy

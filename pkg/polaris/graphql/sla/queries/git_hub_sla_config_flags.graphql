@@ -1,0 +1,8 @@
+query RubrikPolarisSDKRequest {
+    developerCollaboration: singleUnifiedFeatureFlag(input: { key: "REL_ENABLE_GITHUB_DEVELOPER_COLLABORATION" }) {
+        variant
+    }
+    actionsProtection: singleUnifiedFeatureFlag(input: { key: "REL_ENABLE_GITHUB_ACTIONS_PROTECTION" }) {
+        variant
+    }
+}

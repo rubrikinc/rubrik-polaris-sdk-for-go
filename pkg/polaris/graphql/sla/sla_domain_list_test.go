@@ -99,10 +99,13 @@ func TestGitHubConfigReadback(t *testing.T) {
 				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 					t.Error(err)
 				}
-				if !strings.Contains(request.Query, "githubSlaConfig { isDeveloperCollaborationEnabled }") {
+				if strings.Contains(request.Query, "singleUnifiedFeatureFlag") {
+					fmt.Fprint(w, `{"data":{"developerCollaboration":{"variant":"true"},"actionsProtection":{"variant":"false"}}}`)
+					return
+				}
+				if !strings.Contains(request.Query, "githubSlaConfig {") {
 					t.Error("GitHub SLA config missing from read query")
 				}
-				w.Header().Set("Content-Type", "application/json")
 				fmt.Fprint(w, tt.response)
 			}))
 			defer srv.Close()
@@ -118,25 +121,24 @@ func TestGitHubConfigReadback(t *testing.T) {
 	}
 }
 
-func TestGitHubConfigReadFallback(t *testing.T) {
+func TestGitHubConfigFeatureFlags(t *testing.T) {
 	for _, tt := range []struct {
-		name      string
-		response  string
-		wantRetry bool
+		name          string
+		flagsResponse string
+		wantGitHub    bool
 	}{
 		{
-			name:      "FeatureOff",
-			response:  `{"errors":[{"message":"Account does not have the appropriate features enabled to access the field.","path":["result","nodes",0,"objectSpecificConfigs","githubSlaConfig"],"extensions":{"code":403}}]}`,
-			wantRetry: true,
+			name:          "BothOff",
+			flagsResponse: `{"data":{"developerCollaboration":{"variant":"false"},"actionsProtection":{"variant":"false"}}}`,
 		},
 		{
-			name:      "OlderSchema",
-			response:  `{"errors":[{"message":"Cannot query field 'githubSlaConfig' on type 'ObjectSpecificConfigs'."}]}`,
-			wantRetry: true,
+			name:          "ActionsOnly",
+			flagsResponse: `{"data":{"developerCollaboration":{"variant":"false"},"actionsProtection":{"variant":"true"}}}`,
+			wantGitHub:    true,
 		},
 		{
-			name:     "OtherError",
-			response: `{"errors":[{"message":"Permission denied","path":["result","nodes",0,"name"],"extensions":{"code":403}}]}`,
+			name:          "FlagsUnavailable",
+			flagsResponse: `{"errors":[{"message":"Permission denied","extensions":{"code":403}}]}`,
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -149,14 +151,21 @@ func TestGitHubConfigReadFallback(t *testing.T) {
 				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 					t.Error(err)
 				}
-				w.Header().Set("Content-Type", "application/json")
 				attempt := requests.Add(1)
-				if got := strings.Contains(request.Query, "githubSlaConfig"); got != (attempt == 1) {
-					t.Errorf("request %d includes GitHub config = %v", attempt, got)
+				if attempt == 1 {
+					for _, flag := range []string{"REL_ENABLE_GITHUB_DEVELOPER_COLLABORATION", "REL_ENABLE_GITHUB_ACTIONS_PROTECTION"} {
+						if !strings.Contains(request.Query, flag) {
+							t.Errorf("missing %s from feature flag lookup", flag)
+						}
+					}
+					fmt.Fprint(w, tt.flagsResponse)
+					return
+				}
+
+				if got := strings.Contains(request.Query, "githubSlaConfig {"); got != tt.wantGitHub {
+					t.Errorf("request %d includes GitHub config = %v; want %v", attempt, got, tt.wantGitHub)
 				}
 				switch attempt {
-				case 1:
-					fmt.Fprint(w, tt.response)
 				case 2:
 					fmt.Fprint(w, `{"data":{"result":{"nodes":[{"name":"First"}],"pageInfo":{"hasNextPage":true,"endCursor":"next"}}}}`)
 				case 3:
@@ -172,17 +181,8 @@ func TestGitHubConfigReadFallback(t *testing.T) {
 			defer srv.Close()
 
 			domains, err := ListDomains(t.Context(), graphql.NewTestClient(srv), nil)
-			if !tt.wantRetry {
-				if err == nil || requests.Load() != 1 {
-					t.Fatalf("want the original error with no retry; got %v after %d requests", err, requests.Load())
-				}
-				return
-			}
 			if err != nil || len(domains) != 2 || requests.Load() != 3 {
-				t.Fatalf("want two domains and one retry; got %d domains, %d requests, err = %v", len(domains), requests.Load(), err)
-			}
-			if domains[0].ObjectSpecificConfigs.GitHubConfig != nil || domains[1].ObjectSpecificConfigs.GitHubConfig != nil {
-				t.Error("GitHub config should be unset when RSC does not support reading it")
+				t.Fatalf("want one flag lookup and two pages; got %d domains, %d requests, err = %v", len(domains), requests.Load(), err)
 			}
 		})
 	}
