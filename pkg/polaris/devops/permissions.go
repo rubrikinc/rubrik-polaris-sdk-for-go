@@ -57,13 +57,8 @@ func (a API) ListPermissions(ctx context.Context, features []core.Feature) (gqld
 func (a API) ListOrgPermissions(ctx context.Context, organizationID uuid.UUID) (gqldevops.Permissions, error) {
 	a.log.Print(log.Trace)
 
-	// Workaround: the endpoint currently requires at least the feature names to
-	// be specified and returns nothing when they are omitted. Until this is
-	// fixed the function defaults to the AZURE_DEVOPS_REPOSITORY_PROTECTION
-	// feature.
-	features := []core.Feature{core.FeatureAzureDevOpsRepositoryProtection}
-
-	permissions, err := gqldevops.ListCurrentPermissions(ctx, a.client, organizationID, features)
+	// With no feature filter, RSC returns only features enabled on the organization.
+	permissions, err := gqldevops.ListCurrentPermissions(ctx, a.client, organizationID, nil)
 	if err != nil {
 		return gqldevops.Permissions{}, fmt.Errorf("failed to list current Azure DevOps permissions: %s", err)
 	}
@@ -79,12 +74,8 @@ func (a API) ListOrgPermissions(ctx context.Context, organizationID uuid.UUID) (
 func (a API) GitHubListOrgPermissions(ctx context.Context, organizationID uuid.UUID) (gqldevops.Permissions, error) {
 	a.log.Print(log.Trace)
 
-	// Workaround: the endpoint currently requires at least the feature names to
-	// be specified and returns nothing when they are omitted. Until this is
-	// fixed the function defaults to the GITHUB_REPOSITORY_PROTECTION feature.
-	features := []core.Feature{core.FeatureGitHubRepositoryProtection}
-
-	permissions, err := gqldevops.ListCurrentPermissions(ctx, a.client, organizationID, features)
+	// With no feature filter, RSC returns only features enabled on the organization.
+	permissions, err := gqldevops.ListCurrentPermissions(ctx, a.client, organizationID, nil)
 	if err != nil {
 		return gqldevops.Permissions{}, fmt.Errorf("failed to list current GitHub permissions: %s", err)
 	}

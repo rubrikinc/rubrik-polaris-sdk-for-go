@@ -485,6 +485,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	// Parent feature of the other Azure DevOps features, not onboarded through
 	// any of the cloud account types.
