@@ -161,12 +161,24 @@ type Domain struct {
 	Version           string            `json:"version"`
 }
 
+// DomainReadOptions controls which optional fields are fetched for SLA domains.
+type DomainReadOptions struct {
+	// IncludeGitHubConfig requests the GitHub object-specific config. Set it
+	// only when RSC exposes that field for the account.
+	IncludeGitHubConfig bool
+}
+
 // DomainByID returns the global SLA domain with the specified ID.
 func DomainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (Domain, error) {
+	return DomainByIDWithOptions(ctx, gql, id, DomainReadOptions{})
+}
+
+// DomainByIDWithOptions returns the global SLA domain with the specified ID
+// and any requested optional fields.
+func DomainByIDWithOptions(ctx context.Context, gql *graphql.Client, id uuid.UUID, options DomainReadOptions) (Domain, error) {
 	gql.Log().Print(log.Trace)
 
-	includeGitHubConfig := gitHubSLAConfigEnabled(ctx, gql)
-	domain, err := domainByID(ctx, gql, id, includeGitHubConfig)
+	domain, err := domainByID(ctx, gql, id, options.IncludeGitHubConfig)
 	if err == nil {
 		return domain, nil
 	}
@@ -178,7 +190,7 @@ func DomainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (Domain,
 		return Domain{}, err
 	}
 
-	domains, err := listDomains(ctx, gql, nil, includeGitHubConfig)
+	domains, err := ListDomainsWithOptions(ctx, gql, nil, options)
 	if err != nil {
 		return Domain{}, err
 	}
@@ -193,12 +205,10 @@ func DomainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (Domain,
 
 func domainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID, includeGitHubConfig bool) (Domain, error) {
 	query := slaDomainQuery
-	if includeGitHubConfig {
-		query = slaDomainWithGitHubConfigQuery
-	}
 	buf, err := gql.Request(ctx, query, struct {
-		ID uuid.UUID `json:"slaDomainId"`
-	}{ID: id})
+		ID                  uuid.UUID `json:"slaDomainId"`
+		IncludeGitHubConfig bool      `json:"includeGitHubConfig"`
+	}{ID: id, IncludeGitHubConfig: includeGitHubConfig})
 	if err != nil {
 		return Domain{}, graphql.RequestError(query, err)
 	}
@@ -218,33 +228,6 @@ func domainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID, includeG
 	return payload.Data.Result, nil
 }
 
-// gitHubSLAConfigEnabled reports whether RSC exposes the optional GitHub SLA
-// config. If the flags cannot be read, ordinary SLA reads can still proceed.
-func gitHubSLAConfigEnabled(ctx context.Context, gql *graphql.Client) bool {
-	query := gitHubSlaConfigFlagsQuery
-	buf, err := gql.Request(ctx, query, nil)
-	if err != nil {
-		gql.Log().Printf(log.Debug, "GitHub SLA feature check failed: %v", graphql.RequestError(query, err))
-		return false
-	}
-
-	type flag struct {
-		Variant string `json:"variant"`
-	}
-	var payload struct {
-		Data struct {
-			DeveloperCollaboration flag `json:"developerCollaboration"`
-			ActionsProtection      flag `json:"actionsProtection"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(buf, &payload); err != nil {
-		gql.Log().Printf(log.Debug, "GitHub SLA feature check failed: %v", graphql.UnmarshalError(query, err))
-		return false
-	}
-
-	return payload.Data.DeveloperCollaboration.Variant == "true" || payload.Data.ActionsProtection.Variant == "true"
-}
-
 // DomainFilter holds the filter parameters for an SLA domain list operation.
 type DomainFilter struct {
 	Field string `json:"field"`
@@ -254,24 +237,24 @@ type DomainFilter struct {
 // ListDomains returns all global SLA domains matching the specified SLA domain
 // filters.
 func ListDomains(ctx context.Context, gql *graphql.Client, filters []DomainFilter) ([]Domain, error) {
-	gql.Log().Print(log.Trace)
-
-	return listDomains(ctx, gql, filters, gitHubSLAConfigEnabled(ctx, gql))
+	return ListDomainsWithOptions(ctx, gql, filters, DomainReadOptions{})
 }
 
-func listDomains(ctx context.Context, gql *graphql.Client, filters []DomainFilter, includeGitHubConfig bool) ([]Domain, error) {
+// ListDomainsWithOptions returns matching SLA domains with any requested
+// optional fields.
+func ListDomainsWithOptions(ctx context.Context, gql *graphql.Client, filters []DomainFilter, options DomainReadOptions) ([]Domain, error) {
+	gql.Log().Print(log.Trace)
+
 	query := slaDomainsQuery
-	if includeGitHubConfig {
-		query = slaDomainsWithGitHubConfigQuery
-	}
 
 	var cursor string
 	var nodes []Domain
 	for {
 		buf, err := gql.Request(ctx, query, struct {
-			After  string         `json:"after,omitempty"`
-			Filter []DomainFilter `json:"filter,omitempty"`
-		}{After: cursor, Filter: filters})
+			After               string         `json:"after,omitempty"`
+			Filter              []DomainFilter `json:"filter,omitempty"`
+			IncludeGitHubConfig bool           `json:"includeGitHubConfig"`
+		}{After: cursor, Filter: filters, IncludeGitHubConfig: options.IncludeGitHubConfig})
 		if err != nil {
 			return nil, graphql.RequestError(query, err)
 		}

@@ -1,4 +1,4 @@
-query RubrikPolarisSDKRequest($after: String, $filter: [GlobalSlaFilterInput!]) {
+query RubrikPolarisSDKRequest($after: String, $filter: [GlobalSlaFilterInput!], $includeGitHubConfig: Boolean!) {
     result: slaDomains(sortBy: NAME, sortOrder: ASC, after: $after,  filter: $filter) {
         nodes {
             ...GlobalSlaReplyFields

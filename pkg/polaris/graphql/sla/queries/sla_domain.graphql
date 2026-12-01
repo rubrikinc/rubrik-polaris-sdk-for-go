@@ -1,4 +1,4 @@
-query RubrikPolarisSDKRequest($slaDomainId: UUID!) {
+query RubrikPolarisSDKRequest($slaDomainId: UUID!, $includeGitHubConfig: Boolean!) {
     result: slaDomain(id: $slaDomainId) {
         ...GlobalSlaReplyFields
     }

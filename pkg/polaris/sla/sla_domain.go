@@ -27,6 +27,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql"
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql/core"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql/sla"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/log"
 )
@@ -35,7 +36,9 @@ import (
 func (a API) DomainByID(ctx context.Context, domainID uuid.UUID) (sla.Domain, error) {
 	a.log.Print(log.Trace)
 
-	return sla.DomainByID(ctx, a.client, domainID)
+	return sla.DomainByIDWithOptions(ctx, a.client, domainID, sla.DomainReadOptions{
+		IncludeGitHubConfig: a.gitHubSLAConfigEnabled(ctx),
+	})
 }
 
 // DomainByName returns the global SLA domain with the specified name.
@@ -68,12 +71,31 @@ func (a API) Domains(ctx context.Context, nameFilter string) ([]sla.Domain, erro
 			Value: nameFilter,
 		})
 	}
-	domains, err := sla.ListDomains(ctx, a.client, filters)
+	domains, err := sla.ListDomainsWithOptions(ctx, a.client, filters, sla.DomainReadOptions{
+		IncludeGitHubConfig: a.gitHubSLAConfigEnabled(ctx),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to list global SLA domains: %s", err)
 	}
 
 	return domains, nil
+}
+
+// gitHubSLAConfigEnabled reports whether RSC exposes the optional GitHub SLA
+// config. If the flags cannot be read, ordinary SLA reads can still proceed.
+func (a API) gitHubSLAConfigEnabled(ctx context.Context) bool {
+	flags := core.Wrap(a.client)
+	for _, name := range []core.FeatureFlagName{core.FeatureFlagGitHubDeveloperCollaboration, core.FeatureFlagGitHubActionsProtection} {
+		flag, err := flags.FeatureFlag(ctx, name)
+		if err != nil {
+			a.log.Printf(log.Debug, "failed to check %s: %v", name, err)
+			continue
+		}
+		if flag.Enabled {
+			return true
+		}
+	}
+	return false
 }
 
 // DomainObjects returns all objects protected by the global SLA domain matching
