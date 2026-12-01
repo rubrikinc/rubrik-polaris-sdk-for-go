@@ -253,9 +253,6 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
                 unit
             }
         }
-        githubSlaConfig @include(if: $includeGitHubConfig) {
-            isDeveloperCollaborationEnabled
-        }
         icebergSlaConfig {
             fallbackToLatest
             snapshotSelectionStrategy

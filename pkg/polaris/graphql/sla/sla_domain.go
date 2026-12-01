@@ -483,6 +483,35 @@ type ReplicationSpec struct {
 	RetentionDuration *RetentionDuration `json:"retentionDuration,omitempty"`
 }
 
+// GitHubConfigByDomainID returns the GitHub object-specific config for one SLA
+// domain. The caller must check that RSC exposes the field for the account.
+func GitHubConfigByDomainID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (*GitHubConfig, error) {
+	gql.Log().Print(log.Trace)
+
+	query := gitHubConfigByDomainIdQuery
+	buf, err := gql.Request(ctx, query, struct {
+		ID uuid.UUID `json:"id"`
+	}{ID: id})
+	if err != nil {
+		return nil, graphql.RequestError(query, err)
+	}
+
+	var payload struct {
+		Data struct {
+			Result struct {
+				ObjectSpecificConfigs struct {
+					GitHubConfig *GitHubConfig `json:"githubSlaConfig"`
+				} `json:"objectSpecificConfigs"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(buf, &payload); err != nil {
+		return nil, graphql.UnmarshalError(query, err)
+	}
+
+	return payload.Data.Result.ObjectSpecificConfigs.GitHubConfig, nil
+}
+
 // CreateDomain creates a new global SLA domain. Returns the ID of the
 // new global SLA domain.
 func CreateDomain(ctx context.Context, gql *graphql.Client, params CreateDomainParams) (uuid.UUID, error) {

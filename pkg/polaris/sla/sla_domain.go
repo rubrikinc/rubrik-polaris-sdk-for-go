@@ -36,9 +36,7 @@ import (
 func (a API) DomainByID(ctx context.Context, domainID uuid.UUID) (sla.Domain, error) {
 	a.log.Print(log.Trace)
 
-	return sla.DomainByIDWithOptions(ctx, a.client, domainID, sla.DomainReadOptions{
-		IncludeGitHubConfig: a.gitHubSLAConfigEnabled(ctx),
-	})
+	return sla.DomainByID(ctx, a.client, domainID)
 }
 
 // DomainByName returns the global SLA domain with the specified name.
@@ -71,9 +69,7 @@ func (a API) Domains(ctx context.Context, nameFilter string) ([]sla.Domain, erro
 			Value: nameFilter,
 		})
 	}
-	domains, err := sla.ListDomainsWithOptions(ctx, a.client, filters, sla.DomainReadOptions{
-		IncludeGitHubConfig: a.gitHubSLAConfigEnabled(ctx),
-	})
+	domains, err := sla.ListDomains(ctx, a.client, filters)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list global SLA domains: %s", err)
 	}
@@ -81,8 +77,18 @@ func (a API) Domains(ctx context.Context, nameFilter string) ([]sla.Domain, erro
 	return domains, nil
 }
 
-// gitHubSLAConfigEnabled reports whether RSC exposes the optional GitHub SLA
-// config. If the flags cannot be read, ordinary SLA reads can still proceed.
+// GitHubConfigByDomainID returns the GitHub config for one SLA domain,
+// or nil if the account does not have either GitHub feature enabled.
+func (a API) GitHubConfigByDomainID(ctx context.Context, id uuid.UUID) (*sla.GitHubConfig, error) {
+	a.log.Print(log.Trace)
+
+	if !a.gitHubSLAConfigEnabled(ctx) {
+		return nil, nil
+	}
+	return sla.GitHubConfigByDomainID(ctx, a.client, id)
+}
+
+// gitHubSLAConfigEnabled reports whether RSC exposes the optional GitHub SLA config.
 func (a API) gitHubSLAConfigEnabled(ctx context.Context) bool {
 	flags := core.Wrap(a.client)
 	for _, name := range []core.FeatureFlagName{core.FeatureFlagGitHubDeveloperCollaboration, core.FeatureFlagGitHubActionsProtection} {

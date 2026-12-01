@@ -154,8 +154,21 @@ var deleteGlobalSlaQuery = `mutation SdkGolangDeleteGlobalSla($id: UUID!) {
     }
 }`
 
+// gitHubConfigByDomainId GraphQL query
+var gitHubConfigByDomainIdQuery = `query SdkGolangGitHubConfigByDomainId($id: UUID!) {
+    result: slaDomain(id: $id) {
+        ... on GlobalSlaReply {
+            objectSpecificConfigs {
+                githubSlaConfig {
+                    isDeveloperCollaborationEnabled
+                }
+            }
+        }
+    }
+}`
+
 // slaDomain GraphQL query
-var slaDomainQuery = `query SdkGolangSlaDomain($slaDomainId: UUID!, $includeGitHubConfig: Boolean = false) {
+var slaDomainQuery = `query SdkGolangSlaDomain($slaDomainId: UUID!) {
     result: slaDomain(id: $slaDomainId) {
         ...GlobalSlaReplyFields
     }
@@ -415,9 +428,6 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
                 unit
             }
         }
-        githubSlaConfig @include(if: $includeGitHubConfig) {
-            isDeveloperCollaborationEnabled
-        }
         icebergSlaConfig {
             fallbackToLatest
             snapshotSelectionStrategy
@@ -542,7 +552,7 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
 }`
 
 // slaDomains GraphQL query
-var slaDomainsQuery = `query SdkGolangSlaDomains($after: String, $filter: [GlobalSlaFilterInput!], $includeGitHubConfig: Boolean = false) {
+var slaDomainsQuery = `query SdkGolangSlaDomains($after: String, $filter: [GlobalSlaFilterInput!]) {
     result: slaDomains(sortBy: NAME, sortOrder: ASC, after: $after,  filter: $filter) {
         nodes {
             ...GlobalSlaReplyFields
@@ -807,9 +817,6 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
                 duration
                 unit
             }
-        }
-        githubSlaConfig @include(if: $includeGitHubConfig) {
-            isDeveloperCollaborationEnabled
         }
         icebergSlaConfig {
             fallbackToLatest

@@ -49,8 +49,8 @@ func TestGitHubSLAConfig(t *testing.T) {
 			srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, r *http.Request) {
 				var request struct {
 					Variables struct {
-						FlagName            core.FeatureFlagName
-						IncludeGitHubConfig *bool
+						FlagName core.FeatureFlagName
+						ID       uuid.UUID
 					}
 				}
 				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
@@ -62,26 +62,20 @@ func TestGitHubSLAConfig(t *testing.T) {
 					return
 				}
 
-				include := request.Variables.IncludeGitHubConfig
-				if enabled {
-					if include == nil || !*include {
-						t.Error("includeGitHubConfig must be true")
-					}
-					fmt.Fprintf(w, `{"data":{"result":{"id":%q,"objectSpecificConfigs":{"githubSlaConfig":{"isDeveloperCollaborationEnabled":true}}}}}`, id)
-				} else {
-					if include != nil {
-						t.Error("includeGitHubConfig must be omitted")
-					}
-					fmt.Fprintf(w, `{"data":{"result":{"id":%q}}}`, id)
+				if !enabled {
+					t.Error("GitHub config should not be queried when both flags are off")
 				}
+				if request.Variables.ID != id {
+					t.Errorf("queried SLA %s, want %s", request.Variables.ID, id)
+				}
+				fmt.Fprint(w, `{"data":{"result":{"objectSpecificConfigs":{"githubSlaConfig":{"isDeveloperCollaborationEnabled":true}}}}}`)
 			}))
 			defer srv.Close()
 
-			domain, err := Wrap(&polaris.Client{GQL: graphql.NewTestClient(srv)}).DomainByID(t.Context(), id)
+			config, err := Wrap(&polaris.Client{GQL: graphql.NewTestClient(srv)}).GitHubConfigByDomainID(t.Context(), id)
 			if err != nil {
 				t.Fatal(err)
 			}
-			config := domain.ObjectSpecificConfigs.GitHubConfig
 			if (config != nil) != enabled || (config != nil && !config.DeveloperCollaborationEnabled) {
 				t.Errorf("unexpected GitHub SLA config: %+v", config)
 			}
