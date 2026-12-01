@@ -155,7 +155,7 @@ var deleteGlobalSlaQuery = `mutation SdkGolangDeleteGlobalSla($id: UUID!) {
 }`
 
 // slaDomain GraphQL query
-var slaDomainQuery = `query SdkGolangSlaDomain($slaDomainId: UUID!, $includeGitHubConfig: Boolean!) {
+var slaDomainQuery = `query SdkGolangSlaDomain($slaDomainId: UUID!, $includeGitHubConfig: Boolean = false) {
     result: slaDomain(id: $slaDomainId) {
         ...GlobalSlaReplyFields
     }
@@ -542,7 +542,7 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
 }`
 
 // slaDomains GraphQL query
-var slaDomainsQuery = `query SdkGolangSlaDomains($after: String, $filter: [GlobalSlaFilterInput!], $includeGitHubConfig: Boolean!) {
+var slaDomainsQuery = `query SdkGolangSlaDomains($after: String, $filter: [GlobalSlaFilterInput!], $includeGitHubConfig: Boolean = false) {
     result: slaDomains(sortBy: NAME, sortOrder: ASC, after: $after,  filter: $filter) {
         nodes {
             ...GlobalSlaReplyFields

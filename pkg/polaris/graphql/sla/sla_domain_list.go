@@ -207,7 +207,7 @@ func domainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID, includeG
 	query := slaDomainQuery
 	buf, err := gql.Request(ctx, query, struct {
 		ID                  uuid.UUID `json:"slaDomainId"`
-		IncludeGitHubConfig bool      `json:"includeGitHubConfig"`
+		IncludeGitHubConfig bool      `json:"includeGitHubConfig,omitempty"`
 	}{ID: id, IncludeGitHubConfig: includeGitHubConfig})
 	if err != nil {
 		return Domain{}, graphql.RequestError(query, err)
@@ -253,7 +253,7 @@ func ListDomainsWithOptions(ctx context.Context, gql *graphql.Client, filters []
 		buf, err := gql.Request(ctx, query, struct {
 			After               string         `json:"after,omitempty"`
 			Filter              []DomainFilter `json:"filter,omitempty"`
-			IncludeGitHubConfig bool           `json:"includeGitHubConfig"`
+			IncludeGitHubConfig bool           `json:"includeGitHubConfig,omitempty"`
 		}{After: cursor, Filter: filters, IncludeGitHubConfig: options.IncludeGitHubConfig})
 		if err != nil {
 			return nil, graphql.RequestError(query, err)
