@@ -875,6 +875,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubDeveloperCollaborationProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
@@ -884,6 +885,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubPackagesProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
@@ -892,6 +894,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubRepositoryProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
