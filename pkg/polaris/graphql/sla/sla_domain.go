@@ -110,6 +110,7 @@ type ObjectSpecificConfigs struct {
 	NcdSlaConfig                      *NcdSlaConfig                      `json:"ncdConfigInput,omitempty"`
 	InformixSlaConfig                 *InformixSlaConfig                 `json:"informixConfigInput,omitempty"`
 	GcpCloudSqlConfig                 *GcpCloudSqlConfig                 `json:"gcpCloudSqlConfigInput,omitempty"`
+	GitHubConfig                      *GitHubConfig                      `json:"githubSlaConfigInput,omitempty"`
 	IcebergConfig                     *IcebergConfig                     `json:"icebergSlaConfigInput,omitempty"`
 }
 
@@ -300,6 +301,13 @@ type InformixSlaConfig struct {
 // object.
 type GcpCloudSqlConfig struct {
 	LogRetention RetentionDuration `json:"logRetention,omitzero"`
+}
+
+// GitHubConfig represents the configuration specific to GitHub repositories.
+type GitHubConfig struct {
+	// DeveloperCollaborationEnabled includes GitHub issues and pull requests
+	// in backups for repositories protected by this SLA domain.
+	DeveloperCollaborationEnabled bool `json:"isDeveloperCollaborationEnabled"`
 }
 
 // IcebergConfig represents the configuration specific for Apache Iceberg table

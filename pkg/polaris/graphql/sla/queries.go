@@ -415,6 +415,8 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
                 unit
             }
         }
+        # Keep this selection on one line for the feature-gated read fallback.
+        githubSlaConfig { isDeveloperCollaborationEnabled }
         icebergSlaConfig {
             fallbackToLatest
             snapshotSelectionStrategy
@@ -805,6 +807,8 @@ fragment GlobalSlaReplyFields on GlobalSlaReply {
                 unit
             }
         }
+        # Keep this selection on one line for the feature-gated read fallback.
+        githubSlaConfig { isDeveloperCollaborationEnabled }
         icebergSlaConfig {
             fallbackToLatest
             snapshotSelectionStrategy

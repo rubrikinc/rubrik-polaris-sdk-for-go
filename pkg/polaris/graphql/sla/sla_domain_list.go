@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql"
@@ -104,6 +105,7 @@ type Domain struct {
 		NcdSlaConfig                      *NcdSlaConfig                      `json:"ncdSlaConfig"`
 		InformixSlaConfig                 *InformixSlaConfig                 `json:"informixSlaConfig"`
 		GcpCloudSqlConfig                 *GcpCloudSqlConfig                 `json:"gcpCloudSqlConfig"`
+		GitHubConfig                      *GitHubConfig                      `json:"githubSlaConfig"`
 		IcebergConfig                     *IcebergConfig                     `json:"icebergSlaConfig"`
 	} `json:"objectSpecificConfigs"`
 	ObjectTypes      []ObjectType `json:"objectTypes"`
@@ -191,7 +193,7 @@ func DomainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (Domain,
 
 func domainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (Domain, error) {
 	query := slaDomainQuery
-	buf, err := gql.Request(ctx, query, struct {
+	buf, err := requestDomain(ctx, gql, &query, struct {
 		ID uuid.UUID `json:"slaDomainId"`
 	}{ID: id})
 	if err != nil {
@@ -213,6 +215,38 @@ func domainByID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (Domain,
 	return payload.Data.Result, nil
 }
 
+// requestDomain retries without the optional GitHub config when RSC rejects
+// that field. The query is updated so paginated reads reuse the fallback.
+func requestDomain(ctx context.Context, gql *graphql.Client, query *string, variables any) ([]byte, error) {
+	buf, err := gql.Request(ctx, *query, variables)
+	var gqlErr graphql.GQLError
+	if !errors.As(err, &gqlErr) || len(gqlErr.Errors) == 0 {
+		return buf, err
+	}
+
+	for _, detail := range gqlErr.Errors {
+		path := detail.Path
+		n := len(path)
+		if detail.Extensions.Code == 403 && n >= 2 &&
+			path[n-2] == "objectSpecificConfigs" && path[n-1] == "githubSlaConfig" {
+			continue
+		}
+		if n == 0 && strings.HasPrefix(detail.Message, "Cannot query field ") &&
+			strings.Contains(detail.Message, "githubSlaConfig") &&
+			strings.Contains(detail.Message, "ObjectSpecificConfigs") {
+			continue
+		}
+		return buf, err
+	}
+
+	fallback := strings.Replace(*query, "githubSlaConfig { isDeveloperCollaborationEnabled }", "", 1)
+	if fallback == *query {
+		return buf, err
+	}
+	*query = fallback
+	return gql.Request(ctx, *query, variables)
+}
+
 // DomainFilter holds the filter parameters for an SLA domain list operation.
 type DomainFilter struct {
 	Field string `json:"field"`
@@ -226,9 +260,9 @@ func ListDomains(ctx context.Context, gql *graphql.Client, filters []DomainFilte
 
 	var cursor string
 	var nodes []Domain
+	query := slaDomainsQuery
 	for {
-		query := slaDomainsQuery
-		buf, err := gql.Request(ctx, query, struct {
+		buf, err := requestDomain(ctx, gql, &query, struct {
 			After  string         `json:"after,omitempty"`
 			Filter []DomainFilter `json:"filter,omitempty"`
 		}{After: cursor, Filter: filters})

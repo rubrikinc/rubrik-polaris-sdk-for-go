@@ -22,13 +22,19 @@ package sla
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/internal/handler"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/internal/testsetup"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql"
@@ -61,6 +67,125 @@ func TestMain(m *testing.M) {
 	}
 
 	os.Exit(m.Run())
+}
+
+func TestGitHubConfigReadback(t *testing.T) {
+	id := uuid.New()
+	payload := fmt.Sprintf(`{"id":%q,"objectSpecificConfigs":{"githubSlaConfig":{"isDeveloperCollaborationEnabled":true}}}`, id)
+	for _, tt := range []struct {
+		name     string
+		response string
+		read     func(context.Context, *graphql.Client) ([]Domain, error)
+	}{
+		{
+			name:     "ByID",
+			response: `{"data":{"result":` + payload + `}}`,
+			read: func(ctx context.Context, client *graphql.Client) ([]Domain, error) {
+				domain, err := DomainByID(ctx, client, id)
+				return []Domain{domain}, err
+			},
+		},
+		{
+			name:     "List",
+			response: `{"data":{"result":{"nodes":[` + payload + `]}}}`,
+			read: func(ctx context.Context, client *graphql.Client) ([]Domain, error) {
+				return ListDomains(ctx, client, nil)
+			},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, r *http.Request) {
+				var request struct{ Query string }
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+					t.Error(err)
+				}
+				if !strings.Contains(request.Query, "githubSlaConfig { isDeveloperCollaborationEnabled }") {
+					t.Error("GitHub SLA config missing from read query")
+				}
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, tt.response)
+			}))
+			defer srv.Close()
+
+			domains, err := tt.read(t.Context(), graphql.NewTestClient(srv))
+			if err != nil || len(domains) != 1 {
+				t.Fatalf("got %d domains, err = %v; want one domain", len(domains), err)
+			}
+			if config := domains[0].ObjectSpecificConfigs.GitHubConfig; config == nil || !config.DeveloperCollaborationEnabled {
+				t.Errorf("got GitHub config %+v; want Developer Collaboration enabled", config)
+			}
+		})
+	}
+}
+
+func TestGitHubConfigReadFallback(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		response  string
+		wantRetry bool
+	}{
+		{
+			name:      "FeatureOff",
+			response:  `{"errors":[{"message":"Account does not have the appropriate features enabled to access the field.","path":["result","nodes",0,"objectSpecificConfigs","githubSlaConfig"],"extensions":{"code":403}}]}`,
+			wantRetry: true,
+		},
+		{
+			name:      "OlderSchema",
+			response:  `{"errors":[{"message":"Cannot query field 'githubSlaConfig' on type 'ObjectSpecificConfigs'."}]}`,
+			wantRetry: true,
+		},
+		{
+			name:     "OtherError",
+			response: `{"errors":[{"message":"Permission denied","path":["result","nodes",0,"name"],"extensions":{"code":403}}]}`,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests atomic.Int32
+			srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, r *http.Request) {
+				var request struct {
+					Query     string
+					Variables struct{ After string }
+				}
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+					t.Error(err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				attempt := requests.Add(1)
+				if got := strings.Contains(request.Query, "githubSlaConfig"); got != (attempt == 1) {
+					t.Errorf("request %d includes GitHub config = %v", attempt, got)
+				}
+				switch attempt {
+				case 1:
+					fmt.Fprint(w, tt.response)
+				case 2:
+					fmt.Fprint(w, `{"data":{"result":{"nodes":[{"name":"First"}],"pageInfo":{"hasNextPage":true,"endCursor":"next"}}}}`)
+				case 3:
+					if request.Variables.After != "next" {
+						t.Errorf("got cursor %q; want next", request.Variables.After)
+					}
+					fmt.Fprint(w, `{"data":{"result":{"nodes":[{"name":"Second"}]}}}`)
+				default:
+					t.Errorf("unexpected request %d", attempt)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer srv.Close()
+
+			domains, err := ListDomains(t.Context(), graphql.NewTestClient(srv), nil)
+			if !tt.wantRetry {
+				if err == nil || requests.Load() != 1 {
+					t.Fatalf("want the original error with no retry; got %v after %d requests", err, requests.Load())
+				}
+				return
+			}
+			if err != nil || len(domains) != 2 || requests.Load() != 3 {
+				t.Fatalf("want two domains and one retry; got %d domains, %d requests, err = %v", len(domains), requests.Load(), err)
+			}
+			if domains[0].ObjectSpecificConfigs.GitHubConfig != nil || domains[1].ObjectSpecificConfigs.GitHubConfig != nil {
+				t.Error("GitHub config should be unset when RSC does not support reading it")
+			}
+		})
+	}
 }
 
 // TestDomainByID ensures that the two graphql queries to fetch an SLA domain

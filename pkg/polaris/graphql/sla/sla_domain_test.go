@@ -115,6 +115,28 @@ func TestObjectSpecificConfigsOmitZeroRetention(t *testing.T) {
 	}
 }
 
+func TestGitHubConfigJSON(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		config *GitHubConfig
+		want   string
+	}{
+		{name: "Unset", want: `{}`},
+		{name: "Enabled", config: &GitHubConfig{DeveloperCollaborationEnabled: true}, want: `{"githubSlaConfigInput":{"isDeveloperCollaborationEnabled":true}}`},
+		{name: "Disabled", config: &GitHubConfig{}, want: `{"githubSlaConfigInput":{"isDeveloperCollaborationEnabled":false}}`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := json.Marshal(ObjectSpecificConfigs{GitHubConfig: tt.config})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := string(data); got != tt.want {
+				t.Errorf("got %s, want %s", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestIcebergConfigJSON verifies how the Iceberg SLA config marshals. An empty
 // strategy must be omitted, since "" is not a valid IcebergSnapshotSelectionStrategy
 // enum value, while an empty tag regex and a false fallback must be sent, since
