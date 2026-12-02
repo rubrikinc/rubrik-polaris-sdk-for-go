@@ -485,6 +485,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	// Parent feature of the other Azure DevOps features, not onboarded through
 	// any of the cloud account types.
@@ -874,6 +875,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubDeveloperCollaborationProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
@@ -883,6 +885,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubPackagesProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
@@ -891,6 +894,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubRepositoryProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
