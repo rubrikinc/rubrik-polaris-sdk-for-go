@@ -1,0 +1,6 @@
+query RubrikPolarisSDKRequest($operation: Operation!) {
+    result: allApplicableRootsForOperation(operation: $operation) {
+        rootId
+        scope
+    }
+}
