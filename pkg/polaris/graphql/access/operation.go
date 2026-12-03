@@ -41,16 +41,6 @@ const (
 	// automatically grants this alongside OperationViewCluster, so the two must
 	// always be granted together.
 	OperationViewClusterReference Operation = "VIEW_CLUSTER_REFERENCE"
-
-	// OperationExportDataClassGlobal grants downloading of data classification
-	// results. RSC automatically grants OperationViewDataClassGlobal alongside
-	// it, so OperationViewDataClassGlobal must be granted whenever this is.
-	OperationExportDataClassGlobal Operation = "EXPORT_DATA_CLASS_GLOBAL"
-
-	// OperationViewDataClassGlobal grants visibility of data classification
-	// results. RSC automatically grants this alongside
-	// OperationExportDataClassGlobal. It may be granted on its own.
-	OperationViewDataClassGlobal Operation = "VIEW_DATA_CLASS_GLOBAL"
 )
 
 // ApplicableRootScope represents the objects under an applicable root on which
