@@ -110,6 +110,7 @@ type ObjectSpecificConfigs struct {
 	NcdSlaConfig                      *NcdSlaConfig                      `json:"ncdConfigInput,omitempty"`
 	InformixSlaConfig                 *InformixSlaConfig                 `json:"informixConfigInput,omitempty"`
 	GcpCloudSqlConfig                 *GcpCloudSqlConfig                 `json:"gcpCloudSqlConfigInput,omitempty"`
+	GitHubConfig                      *GitHubConfig                      `json:"githubSlaConfigInput,omitempty"`
 	IcebergConfig                     *IcebergConfig                     `json:"icebergSlaConfigInput,omitempty"`
 }
 
@@ -302,6 +303,13 @@ type GcpCloudSqlConfig struct {
 	LogRetention RetentionDuration `json:"logRetention,omitzero"`
 }
 
+// GitHubConfig represents the configuration specific to GitHub repositories.
+type GitHubConfig struct {
+	// DeveloperCollaborationEnabled includes GitHub issues and pull requests
+	// in backups for repositories protected by this SLA domain.
+	DeveloperCollaborationEnabled bool `json:"isDeveloperCollaborationEnabled"`
+}
+
 // IcebergConfig represents the configuration specific for Apache Iceberg table
 // objects, i.e., AWS Glue Iceberg tables and Amazon S3 Tables Iceberg tables.
 // Note, RSC only honours the configuration for AWS Glue Iceberg tables. Backups
@@ -473,6 +481,35 @@ type ReplicationSpec struct {
 
 	ReplicationPairs  []ReplicationPair  `json:"replicationPairs,omitempty"`
 	RetentionDuration *RetentionDuration `json:"retentionDuration,omitempty"`
+}
+
+// GitHubConfigByDomainID returns the GitHub object-specific config for one SLA
+// domain. The caller must check that RSC exposes the field for the account.
+func GitHubConfigByDomainID(ctx context.Context, gql *graphql.Client, id uuid.UUID) (*GitHubConfig, error) {
+	gql.Log().Print(log.Trace)
+
+	query := gitHubConfigByDomainIdQuery
+	buf, err := gql.Request(ctx, query, struct {
+		ID uuid.UUID `json:"id"`
+	}{ID: id})
+	if err != nil {
+		return nil, graphql.RequestError(query, err)
+	}
+
+	var payload struct {
+		Data struct {
+			Result struct {
+				ObjectSpecificConfigs struct {
+					GitHubConfig *GitHubConfig `json:"githubSlaConfig"`
+				} `json:"objectSpecificConfigs"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(buf, &payload); err != nil {
+		return nil, graphql.UnmarshalError(query, err)
+	}
+
+	return payload.Data.Result.ObjectSpecificConfigs.GitHubConfig, nil
 }
 
 // CreateDomain creates a new global SLA domain. Returns the ID of the
