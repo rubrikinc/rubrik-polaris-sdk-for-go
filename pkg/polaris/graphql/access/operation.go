@@ -20,6 +20,14 @@
 
 package access
 
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql"
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/log"
+)
+
 // Operation represents an RSC role permission operation.
 type Operation string
 
@@ -34,3 +42,57 @@ const (
 	// always be granted together.
 	OperationViewClusterReference Operation = "VIEW_CLUSTER_REFERENCE"
 )
+
+// ApplicableRootScope represents the objects under an applicable root on which
+// an operation may be granted.
+type ApplicableRootScope string
+
+const (
+	// RootScopeSelfOnly means only the root object itself.
+	RootScopeSelfOnly ApplicableRootScope = "SELF_ONLY"
+
+	// RootScopeSelfAndDescendants means the root object and all of its
+	// descendants.
+	RootScopeSelfAndDescendants ApplicableRootScope = "SELF_AND_DESCENDANTS"
+
+	// RootScopeDescendantsOnly means the descendants of the root, not the root
+	// itself.
+	RootScopeDescendantsOnly ApplicableRootScope = "DESCENDANTS_ONLY"
+
+	// RootScopeCurrentOrgOnly means only the caller's org object under the
+	// organization root.
+	RootScopeCurrentOrgOnly ApplicableRootScope = "CURRENT_ORG_ONLY"
+)
+
+// ApplicableRoot represents a hierarchy root on which an operation may be
+// granted.
+type ApplicableRoot struct {
+	RootID string              `json:"rootId"`
+	Scope  ApplicableRootScope `json:"scope"`
+}
+
+// ApplicableRootsForOperation returns the hierarchy roots on which the
+// specified operation may be granted in the caller's org. An empty slice means
+// the operation has no root restriction.
+func ApplicableRootsForOperation(ctx context.Context, gql *graphql.Client, operation Operation) ([]ApplicableRoot, error) {
+	gql.Log().Print(log.Trace)
+
+	query := allApplicableRootsForOperationQuery
+	buf, err := gql.Request(ctx, query, struct {
+		Operation Operation `json:"operation"`
+	}{Operation: operation})
+	if err != nil {
+		return nil, graphql.RequestError(query, err)
+	}
+
+	var payload struct {
+		Data struct {
+			Result []ApplicableRoot `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(buf, &payload); err != nil {
+		return nil, graphql.UnmarshalError(query, err)
+	}
+
+	return payload.Data.Result, nil
+}
