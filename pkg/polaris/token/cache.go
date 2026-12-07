@@ -127,7 +127,7 @@ func readCache(file string, block cipher.Block) (token, error) {
 		}
 
 		if len(entry.IV) != gcm.NonceSize() {
-			return token{}, fmt.Errorf("invalid nonce size: %d", len(entry.IV))
+			return token{}, fmt.Errorf("%w: invalid nonce size: %d", errInvalidToken, len(entry.IV))
 		}
 
 		plaintext, err = gcm.Open(nil, entry.IV, entry.Token, nil)
@@ -136,7 +136,7 @@ func readCache(file string, block cipher.Block) (token, error) {
 		}
 	default: // Version 0 or missing: CFB format (legacy, for backwards compatibility)
 		if n := len(entry.IV); n != aes.BlockSize {
-			return token{}, fmt.Errorf("invalid iv size: %d", n)
+			return token{}, fmt.Errorf("%w: invalid iv size: %d", errInvalidToken, n)
 		}
 		plaintext = make([]byte, len(entry.Token))
 		//lint:ignore SA1019 Keeping CFB for backwards compatibility with existing cache files

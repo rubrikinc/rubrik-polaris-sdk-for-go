@@ -167,7 +167,7 @@ func TestCacheTokenSourceWithRotatedKey(t *testing.T) {
 }
 
 func TestCacheTokenSourceWithTruncatedCacheFile(t *testing.T) {
-	for _, content := range []string{"", `{"token":"c2VjcmV0","iv":"`} {
+	for _, content := range []string{"", `{"token":"c2VjcmV0","iv":"`, "null", "{}", `{"ver":1,"iv":"AAAA","token":"c2VjcmV0"}`} {
 		tempDir := t.TempDir()
 
 		cache, err := NewCacheWithDir(&mockSource{call: 1}, tempDir, "key", "suffix")
