@@ -96,7 +96,7 @@ func NewClientWithLogger(account Account, logger log.Logger) (*Client, error) {
 func NewClientWithLoggerAndCacheParams(account Account, cacheParams CacheParams, logger log.Logger) (*Client, error) {
 	if account.allowEnvOverride() {
 		if val := env.Get(keyTokenCache); val != "" {
-			if b, err := strconv.ParseBool(val); err != nil {
+			if b, err := strconv.ParseBool(val); err == nil {
 				cacheParams.Enable = b
 			}
 		}
