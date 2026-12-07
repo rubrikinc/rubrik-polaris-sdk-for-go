@@ -115,7 +115,7 @@ func readCache(file string, block cipher.Block) (token, error) {
 
 	var entry cacheEntry
 	if err := json.Unmarshal(buf, &entry); err != nil {
-		return token{}, fmt.Errorf("failed to unmarshal cache entry: %s", err)
+		return token{}, fmt.Errorf("%w: failed to unmarshal cache entry: %s", errInvalidToken, err)
 	}
 
 	var plaintext []byte
@@ -132,7 +132,7 @@ func readCache(file string, block cipher.Block) (token, error) {
 
 		plaintext, err = gcm.Open(nil, entry.IV, entry.Token, nil)
 		if err != nil {
-			return token{}, fmt.Errorf("failed to decrypt token: %s", err)
+			return token{}, fmt.Errorf("%w: failed to decrypt token: %s", errInvalidToken, err)
 		}
 	default: // Version 0 or missing: CFB format (legacy, for backwards compatibility)
 		if n := len(entry.IV); n != aes.BlockSize {
