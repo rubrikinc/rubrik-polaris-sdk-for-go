@@ -51,6 +51,12 @@ const (
 	AzureInstanceTypeStandardD8ASV6  AzureCCESSupportedInstanceType = "STANDARD_D8AS_V6"
 	AzureInstanceTypeStandardD16ASV6 AzureCCESSupportedInstanceType = "STANDARD_D16AS_V6"
 	AzureInstanceTypeStandardE16ASV6 AzureCCESSupportedInstanceType = "STANDARD_E16AS_V6"
+	AzureInstanceTypeStandardD8SV7   AzureCCESSupportedInstanceType = "STANDARD_D8S_V7"
+	AzureInstanceTypeStandardD16SV7  AzureCCESSupportedInstanceType = "STANDARD_D16S_V7"
+	AzureInstanceTypeStandardE16SV7  AzureCCESSupportedInstanceType = "STANDARD_E16S_V7"
+	AzureInstanceTypeStandardD8ASV7  AzureCCESSupportedInstanceType = "STANDARD_D8AS_V7"
+	AzureInstanceTypeStandardD16ASV7 AzureCCESSupportedInstanceType = "STANDARD_D16AS_V7"
+	AzureInstanceTypeStandardE16ASV7 AzureCCESSupportedInstanceType = "STANDARD_E16AS_V7"
 )
 
 // AzureInstanceTypes returns all the Azure Cloud Cluster instance types known to the SDK, including the
@@ -74,6 +80,12 @@ func AzureInstanceTypes() []AzureCCESSupportedInstanceType {
 		AzureInstanceTypeStandardD8ASV6,
 		AzureInstanceTypeStandardD16ASV6,
 		AzureInstanceTypeStandardE16ASV6,
+		AzureInstanceTypeStandardD8SV7,
+		AzureInstanceTypeStandardD16SV7,
+		AzureInstanceTypeStandardE16SV7,
+		AzureInstanceTypeStandardD8ASV7,
+		AzureInstanceTypeStandardD16ASV7,
+		AzureInstanceTypeStandardE16ASV7,
 	}
 }
 

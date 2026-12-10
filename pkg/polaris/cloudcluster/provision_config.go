@@ -239,6 +239,12 @@ var provisionAzureInstanceTypes = map[int]gqlcc.AzureCCESSupportedInstanceType{
 	13: gqlcc.AzureInstanceTypeStandardD8ASV6,
 	14: gqlcc.AzureInstanceTypeStandardD16ASV6,
 	15: gqlcc.AzureInstanceTypeStandardE16ASV6,
+	16: gqlcc.AzureInstanceTypeStandardD8SV7,
+	17: gqlcc.AzureInstanceTypeStandardD16SV7,
+	18: gqlcc.AzureInstanceTypeStandardE16SV7,
+	19: gqlcc.AzureInstanceTypeStandardD8ASV7,
+	20: gqlcc.AzureInstanceTypeStandardD16ASV7,
+	21: gqlcc.AzureInstanceTypeStandardE16ASV7,
 }
 
 // provisionGcpInstanceTypes maps the protobuf GcpInstanceType enum to the GCP
