@@ -125,6 +125,73 @@ func TestCacheTokenSourceWithDeadlineExceededContext(t *testing.T) {
 	}
 }
 
+func TestCacheTokenSourceWithRotatedKey(t *testing.T) {
+	tempDir := t.TempDir()
+
+	oldCache, err := NewCacheWithDir(&mockSource{call: 1}, tempDir, "old key", "suffix")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := oldCache.token(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	assertFileExist(t, oldCache.file)
+
+	src := &mockSource{call: 1}
+	newCache, err := NewCacheWithDir(src, tempDir, "new key", "suffix")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if newCache.file != oldCache.file {
+		t.Fatalf("cache file changed: %s != %s", newCache.file, oldCache.file)
+	}
+
+	testToken, err := newCache.token(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tok := testToken.jwtToken.Raw; tok != dummyToken {
+		t.Fatalf("wrong token: %s", tok)
+	}
+	if src.call != 2 {
+		t.Fatalf("token source should be called once, got %d calls", src.call-1)
+	}
+
+	testToken, err = readCache(newCache.file, newCache.block)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tok := testToken.jwtToken.Raw; tok != dummyToken {
+		t.Fatalf("wrong token: %s", tok)
+	}
+}
+
+func TestCacheTokenSourceWithTruncatedCacheFile(t *testing.T) {
+	for _, content := range []string{"", `{"token":"c2VjcmV0","iv":"`, "null", "{}", `{"ver":1,"iv":"AAAA","token":"c2VjcmV0"}`} {
+		tempDir := t.TempDir()
+
+		cache, err := NewCacheWithDir(&mockSource{call: 1}, tempDir, "key", "suffix")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(cache.file, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+
+		testToken, err := cache.token(t.Context())
+		if err != nil {
+			t.Fatalf("cache file %q: %s", content, err)
+		}
+		if tok := testToken.jwtToken.Raw; tok != dummyToken {
+			t.Fatalf("wrong token: %s", tok)
+		}
+
+		if _, err := readCache(cache.file, cache.block); err != nil {
+			t.Fatalf("cache file %q was not rewritten: %s", content, err)
+		}
+	}
+}
+
 func TestReadWriteCache(t *testing.T) {
 	testFile := filepath.Join(t.TempDir(), "test-file")
 	assertFileNotExist(t, testFile)

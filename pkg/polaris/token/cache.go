@@ -115,7 +115,7 @@ func readCache(file string, block cipher.Block) (token, error) {
 
 	var entry cacheEntry
 	if err := json.Unmarshal(buf, &entry); err != nil {
-		return token{}, fmt.Errorf("failed to unmarshal cache entry: %s", err)
+		return token{}, fmt.Errorf("%w: failed to unmarshal cache entry: %s", errInvalidToken, err)
 	}
 
 	var plaintext []byte
@@ -127,16 +127,16 @@ func readCache(file string, block cipher.Block) (token, error) {
 		}
 
 		if len(entry.IV) != gcm.NonceSize() {
-			return token{}, fmt.Errorf("invalid nonce size: %d", len(entry.IV))
+			return token{}, fmt.Errorf("%w: invalid nonce size: %d", errInvalidToken, len(entry.IV))
 		}
 
 		plaintext, err = gcm.Open(nil, entry.IV, entry.Token, nil)
 		if err != nil {
-			return token{}, fmt.Errorf("failed to decrypt token: %s", err)
+			return token{}, fmt.Errorf("%w: failed to decrypt token: %s", errInvalidToken, err)
 		}
 	default: // Version 0 or missing: CFB format (legacy, for backwards compatibility)
 		if n := len(entry.IV); n != aes.BlockSize {
-			return token{}, fmt.Errorf("invalid iv size: %d", n)
+			return token{}, fmt.Errorf("%w: invalid iv size: %d", errInvalidToken, n)
 		}
 		plaintext = make([]byte, len(entry.Token))
 		//lint:ignore SA1019 Keeping CFB for backwards compatibility with existing cache files
