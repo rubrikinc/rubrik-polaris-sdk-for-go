@@ -124,6 +124,83 @@ var canaryRequiredOperations = []struct {
 			"VIEW_DATA_DETECTION_AND_RESPONSE_ALERTS":  {"VIEW_DATA_CLASS_GLOBAL"},
 		},
 	},
+	{
+		versionTags: []string{"master-102519"},
+		requiredOperations: map[Operation][]Operation{
+			"APPROVE_TPR_REQUEST":                     {"VIEW_TPR_POLICY", "VIEW_TPR_REQUEST"},
+			"ASSIGN_COPY_SCHEDULES":                   {"VIEW_INVENTORY"},
+			"ASSIGN_ROLE":                             {"VIEW_ROLE", "VIEW_SERVICE_ACCOUNT", "VIEW_USER"},
+			"CANCEL_RUNNING_ACTIVITY":                 {"VIEW_NON_SYSTEM_EVENT"},
+			"CANCEL_TPR_REQUEST":                      {"VIEW_TPR_REQUEST"},
+			"CONFIGURE_DATA_CLASS_GLOBAL":             {"VIEW_DATA_CLASS_GLOBAL"},
+			"CREATE_FAILOVER_GROUP":                   {"VIEW_FAILOVER_GROUP"},
+			"CREATE_THREAT_HUNT":                      {"VIEW_THREAT_HUNT_RESULTS"},
+			"DEACTIVATE_OTHERS_PERSONAL_ACCESS_TOKEN": {"VIEW_PERSONAL_ACCESS_TOKENS"},
+			"DELETE_CDM_KERBEROS_REALM":               {"ACCESS_CDM_CLUSTER", "VIEW_CDM_KERBEROS_REALM"},
+			"DELETE_CHILD_ACCOUNTS":                   {"VIEW_CHILD_ACCOUNTS"},
+			"DELETE_REPORT":                           {"VIEW_REPORT"},
+			"EDIT_ALERT_POLICY":                       {"VIEW_ALERT_POLICY"},
+			"EDIT_CDM_NETWORK_SETTING":                {"ACCESS_CDM_CLUSTER", "VIEW_CDM_NETWORK_SETTING"},
+			"EDIT_CDM_SUPPORT_SETTING":                {"ACCESS_CDM_CLUSTER", "VIEW_CDM_SUPPORT_SETTING"},
+			"EDIT_CDM_SYS_CONFIG":                     {"ACCESS_CDM_CLUSTER", "VIEW_CDM_SYS_CONFIG"},
+			"EDIT_SUPPRESS_EVENT_NOTIFICATION_RULE":   {"VIEW_SUPPRESS_EVENT_NOTIFICATION_RULE"},
+			"EDIT_SYSTEM_PREFERENCE":                  {"VIEW_SYSTEM_PREFERENCE"},
+			"EXPORT_DATA_CLASS_GLOBAL":                {"VIEW_DATA_CLASS_GLOBAL"},
+			"MANAGE_ACCESS": {"ASSIGN_ROLE", "MANAGE_AUTH_DOMAIN", "MANAGE_CREDENTIALS", "MANAGE_LOCKOUT", "MANAGE_ROLE",
+				"MANAGE_SECURITY_POLICY", "MANAGE_SERVICE_ACCOUNT", "MANAGE_SERVICE_ACCOUNT_CREDENTIALS", "MANAGE_USER",
+				"VIEW_ACCESS", "VIEW_ROLE", "VIEW_SECURITY_POLICY", "VIEW_SERVICE_ACCOUNT", "VIEW_USER"},
+			"MANAGE_ACTIVITY_INVESTIGATIONS":           {"VIEW_ACTIVITY_INVESTIGATIONS"},
+			"MANAGE_CDM_KERBEROS_REALM":                {"ACCESS_CDM_CLUSTER", "VIEW_CDM_KERBEROS_REALM"},
+			"MANAGE_CDM_USER":                          {"VIEW_CDM_USER"},
+			"MANAGE_CERTIFICATE":                       {"VIEW_CERTIFICATE"},
+			"MANAGE_CHILD_ACCOUNTS":                    {"VIEW_CHILD_ACCOUNTS"},
+			"MANAGE_COPY_SCHEDULES":                    {"VIEW_COPY_SCHEDULES"},
+			"MANAGE_CREDENTIALS":                       {"VIEW_USER"},
+			"MANAGE_DSPM_INTEGRATIONS":                 {"VIEW_DSPM_INTEGRATIONS"},
+			"MANAGE_FAILOVER_GROUP":                    {"VIEW_FAILOVER_GROUP"},
+			"MANAGE_FEATURE_ENABLEMENT":                {"VIEW_FEATURE_ENABLEMENT"},
+			"MANAGE_GOOGLE_SECOPS_INTEGRATION":         {"VIEW_GOOGLE_SECOPS_INTEGRATION"},
+			"MANAGE_GUEST_OS_CREDENTIAL":               {"VIEW_GUEST_OS_CREDENTIAL"},
+			"MANAGE_IDENTITY_RESILIENCY":               {"VIEW_IDENTITY_RESILIENCY"},
+			"MANAGE_LOCKOUT":                           {"VIEW_USER"},
+			"MANAGE_M365_JOURNAL_MIGRATION":            {"VIEW_M365_JOURNAL_MIGRATION"},
+			"MANAGE_MAINTENANCE_MODE":                  {"VIEW_CLUSTER"},
+			"MANAGE_OKTA_INTEGRATION":                  {"VIEW_OKTA_INTEGRATION"},
+			"MANAGE_ORCHESTRATED_RECOVERY":             {"VIEW_ORCHESTRATED_RECOVERY_APP"},
+			"MANAGE_PAN_XSOAR_INTEGRATION":             {"VIEW_PAN_XSOAR_INTEGRATION"},
+			"MANAGE_RECOVERY_PLAN":                     {"VIEW_ORCHESTRATED_RECOVERY_APP"},
+			"MANAGE_ROLE":                              {"VIEW_ROLE"},
+			"MANAGE_RSCP_CLUSTER_SETTINGS":             {"VIEW_RSCP_CLUSTER"},
+			"MANAGE_RSCP_UPGRADE":                      {"VIEW_RSCP_UPGRADE"},
+			"MANAGE_SECURITY_POLICIES":                 {"VIEW_DATA_CLASS_GLOBAL"},
+			"MANAGE_SECURITY_POLICY":                   {"VIEW_SECURITY_POLICY"},
+			"MANAGE_SECURITY_VIOLATIONS":               {"VIEW_DATA_CLASS_GLOBAL"},
+			"MANAGE_SERVICENOW_INTEGRATION":            {"VIEW_SERVICENOW_INTEGRATION"},
+			"MANAGE_SERVICE_ACCOUNT":                   {"ASSIGN_ROLE", "VIEW_ROLE", "VIEW_SERVICE_ACCOUNT", "VIEW_USER"},
+			"MANAGE_SERVICE_ACCOUNT_CREDENTIALS":       {"VIEW_SERVICE_ACCOUNT"},
+			"MANAGE_SPLUNK_INTEGRATION":                {"VIEW_SPLUNK_INTEGRATION"},
+			"MANAGE_TPR_CONFIGURATION":                 {"VIEW_TPR_CONFIGURATION"},
+			"MANAGE_TPR_ENABLEMENT":                    {"VIEW_TPR_CONFIGURATION"},
+			"MANAGE_TPR_POLICY":                        {"VIEW_TPR_POLICY"},
+			"MANAGE_USER":                              {"ASSIGN_ROLE", "VIEW_ROLE", "VIEW_SERVICE_ACCOUNT", "VIEW_USER"},
+			"MANAGE_WEBHOOKS":                          {"VIEW_WEBHOOKS"},
+			"MANAGE_ZSCALER_DLP_INTEGRATION":           {"VIEW_ZSCALER_DLP_INTEGRATION"},
+			"MODIFY_REPORT":                            {"VIEW_REPORT"},
+			"PREVIEW_DATA_CLASSIFICATION_SAMPLES":      {"VIEW_DATA_CLASS_GLOBAL"},
+			"REMEDIATE_IDENTITY_RESILIENCY_VIOLATIONS": {"MANAGE_IDENTITY_RESILIENCY", "VIEW_IDENTITY_RESILIENCY"},
+			"SUSPEND_CHILD_ACCOUNTS":                   {"VIEW_CHILD_ACCOUNTS"},
+			"TAKE_REMEDIATION_ACTIONS":                 {"MANAGE_SECURITY_VIOLATIONS", "VIEW_DATA_CLASS_GLOBAL"},
+			"USE_AS_COPY_TARGET":                       {"VIEW_INVENTORY"},
+			"VIEW_ACCESS":                              {"VIEW_ROLE", "VIEW_SECURITY_POLICY", "VIEW_SERVICE_ACCOUNT", "VIEW_USER"},
+			"VIEW_CDM_KERBEROS_REALM":                  {"ACCESS_CDM_CLUSTER"},
+			"VIEW_CDM_NETWORK_SETTING":                 {"ACCESS_CDM_CLUSTER"},
+			"VIEW_CDM_REPORT":                          {"ACCESS_CDM_CLUSTER"},
+			"VIEW_CDM_SUPPORT_SETTING":                 {"ACCESS_CDM_CLUSTER"},
+			"VIEW_CDM_SYS_CONFIG":                      {"ACCESS_CDM_CLUSTER"},
+			"VIEW_DATA_ACCESS_GOVERNANCE":              {"VIEW_DATA_CLASS_GLOBAL"},
+			"VIEW_DATA_DETECTION_AND_RESPONSE_ALERTS":  {"VIEW_DATA_CLASS_GLOBAL"},
+		},
+	},
 }
 
 // canaryRequiredOperationsForVersion returns the known required operations for
@@ -195,6 +272,7 @@ func TestRequiredOperationsCanary(t *testing.T) {
 	// the same operation being added for another.
 	got := make(map[Operation][]Operation)
 
+	var skipped int
 	for _, operationValue := range operationValues {
 		operation := Operation(operationValue.Name)
 
@@ -207,7 +285,7 @@ func TestRequiredOperationsCanary(t *testing.T) {
 
 		rootID, ok := findApplicableRoot(t, operation)
 		if !ok {
-			t.Logf("skipping %s: no applicable root can be granted", operation)
+			skipped++
 			continue
 		}
 
@@ -229,7 +307,7 @@ func TestRequiredOperationsCanary(t *testing.T) {
 		if err != nil {
 			// RSC rejects operations which are behind a disabled feature flag
 			// or which can't be granted to a custom role.
-			t.Logf("skipping %s: RSC rejected the operation on %s: %s", operation, rootID, err)
+			skipped++
 			continue
 		}
 
@@ -249,6 +327,7 @@ func TestRequiredOperationsCanary(t *testing.T) {
 		}
 		slices.Sort(got[operation])
 	}
+	t.Logf("skipped %d operations which couldn't be granted", skipped)
 
 	// Compare the operations RSC added against the known required operations.
 	// Known required operations for operations which couldn't be tested are not
