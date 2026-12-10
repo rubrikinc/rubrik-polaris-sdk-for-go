@@ -74,7 +74,8 @@ func TestAzureSubscriptionRegionAlignment(t *testing.T) {
 			alignment: AzureRegionAlignmentIndependent,
 			features: []string{
 				AzurePostgresFlexibleServerProtection, CloudCostReport, CloudNativeArchival,
-				CloudNativeArchivalEncryption, CloudNativeUEMKeyManagement, Exocompute, ServerAndApps,
+				CloudNativeArchivalEncryption, CloudNativeUEMKeyManagement, EventHubIngestion, Exocompute,
+				ServerAndApps,
 			},
 		},
 	} {
