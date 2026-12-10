@@ -60,6 +60,7 @@ const (
 	DataCenterRoleBasedArchival                 = "DATA_CENTER_ROLE_BASED_ARCHIVAL"
 	DSPMData                                    = "DSPM_DATA"
 	DSPMMetadata                                = "DSPM_METADATA"
+	EventHubIngestion                           = "EVENT_HUB_INGESTION"
 	Exocompute                                  = "EXOCOMPUTE"
 	GCPBigQueryProtection                       = "GCP_BIGQUERY_PROTECTION"
 	GCPBigQueryReservation                      = "GCP_BIGQUERY_RESERVATION"
@@ -792,6 +793,14 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		public: true,
+	},
+	EventHubIngestion: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
+		permissionGroups: cloudAccountPermissionGroups{
+			azureSubscription: {
+				PermissionGroupBasic,
+			},
+		},
 	},
 	Exocompute: {
 		azureRegionAlignment: AzureRegionAlignmentIndependent,

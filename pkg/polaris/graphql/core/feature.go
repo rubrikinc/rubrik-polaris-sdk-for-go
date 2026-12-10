@@ -62,6 +62,7 @@ var (
 	FeatureDataCenterRoleBasedArchival                 = Feature{Name: DataCenterRoleBasedArchival}
 	FeatureDSPMData                                    = Feature{Name: DSPMData}
 	FeatureDSPMMetadata                                = Feature{Name: DSPMMetadata}
+	FeatureEventHubIngestion                           = Feature{Name: EventHubIngestion}
 	FeatureExocompute                                  = Feature{Name: Exocompute}
 	FeatureGCPBigQueryProtection                       = Feature{Name: GCPBigQueryProtection}
 	FeatureGCPBigQueryReservation                      = Feature{Name: GCPBigQueryReservation}
