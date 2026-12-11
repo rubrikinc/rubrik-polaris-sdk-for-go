@@ -148,7 +148,9 @@ func main() {
 		log.Fatal(err)
 	}
 
-	client, err := polaris.NewClientWithLogger(polAccount, logger)
+	client, err := polaris.NewClientWithParams(polAccount, polaris.Params{
+		Logger: logger,
+	})
 	if err != nil {
 		log.Fatal(err)
 	}

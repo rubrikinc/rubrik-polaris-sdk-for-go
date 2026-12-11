@@ -58,7 +58,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	rscClient, err := polaris.NewClientWithLogger(account, logger)
+	rscClient, err := polaris.NewClientWithParams(account, polaris.Params{
+		Logger: logger,
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
