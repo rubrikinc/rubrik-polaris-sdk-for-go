@@ -154,6 +154,19 @@ var deleteGlobalSlaQuery = `mutation SdkGolangDeleteGlobalSla($id: UUID!) {
     }
 }`
 
+// gitHubConfigByDomainId GraphQL query
+var gitHubConfigByDomainIdQuery = `query SdkGolangGitHubConfigByDomainId($id: UUID!) {
+    result: slaDomain(id: $id) {
+        ... on GlobalSlaReply {
+            objectSpecificConfigs {
+                githubSlaConfig {
+                    isDeveloperCollaborationEnabled
+                }
+            }
+        }
+    }
+}`
+
 // slaDomain GraphQL query
 var slaDomainQuery = `query SdkGolangSlaDomain($slaDomainId: UUID!) {
     result: slaDomain(id: $slaDomainId) {
