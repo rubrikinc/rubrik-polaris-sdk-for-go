@@ -29,8 +29,18 @@ import (
 // Get returns the value of the environment variable named by key. If key is
 // not set, it falls back to the RUBRIK_POLARIS_ prefixed variant of the key.
 func Get(key string) string {
+	_, val := Lookup(key)
+	return val
+}
+
+// Lookup is like Get, but also returns the name of the environment variable
+// the value was read from, i.e. key or its RUBRIK_POLARIS_ prefixed variant.
+// Use it when reporting errors about the value, so the error refers to the
+// variable actually set.
+func Lookup(key string) (name, val string) {
 	if val := os.Getenv(key); val != "" {
-		return val
+		return key, val
 	}
-	return os.Getenv(strings.Replace(key, "RUBRIK_", "RUBRIK_POLARIS_", 1))
+	name = strings.Replace(key, "RUBRIK_", "RUBRIK_POLARIS_", 1)
+	return name, os.Getenv(name)
 }

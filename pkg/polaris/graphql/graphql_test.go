@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"text/template"
 	"time"
@@ -33,6 +34,8 @@ import (
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/internal/assert"
 	internalerrors "github.com/rubrikinc/rubrik-polaris-sdk-for-go/internal/errors"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/internal/handler"
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/log"
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/token"
 )
 
 func TestRequestUnauthenticated(t *testing.T) {
@@ -261,5 +264,98 @@ func TestExtractOperationName(t *testing.T) {
 				t.Fatalf("%q returned %q, expected %q", tc.query, op, tc.expectedOp)
 			}
 		})
+	}
+}
+
+// roundTripperFunc adapts a function to the http.RoundTripper interface.
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripperFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+// TestNewClientWithParamsTransport verifies that GraphQL requests are sent
+// through the transport of the HTTP client passed in, with authentication
+// added, and that the client passed in is not modified.
+func TestNewClientWithParamsTransport(t *testing.T) {
+	srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, req *http.Request) {
+		w.Write([]byte(`{"data":{"deploymentVersion":"v20261210-1"}}`))
+	}))
+	defer srv.Close()
+
+	var mu sync.Mutex
+	var auths []string
+	transport := roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+		mu.Lock()
+		auths = append(auths, req.Header.Get("Authorization"))
+		mu.Unlock()
+		return http.DefaultTransport.RoundTrip(req)
+	})
+	httpClient := &http.Client{Transport: transport}
+
+	tokenSource := token.NewUserSource(srv.Client(), srv.URL+"/api/session", "username", "password")
+	client := NewClientWithParams(srv.URL+"/api", tokenSource, Params{
+		HTTPClient: httpClient,
+		Logger:     &log.DiscardLogger{},
+	})
+
+	if _, err := client.DeploymentVersion(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(auths) != 1 || !strings.HasPrefix(auths[0], "Bearer ") {
+		t.Fatalf("invalid Authorization headers: %q", auths)
+	}
+	if _, ok := httpClient.Transport.(roundTripperFunc); !ok {
+		t.Fatalf("http client transport was modified: %T", httpClient.Transport)
+	}
+}
+
+// TestNewClientWithParamsNilTransport verifies that an HTTP client without a
+// transport falls back to http.DefaultTransport.
+func TestNewClientWithParamsNilTransport(t *testing.T) {
+	srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, req *http.Request) {
+		w.Write([]byte(`{"data":{"deploymentVersion":"v20261210-1"}}`))
+	}))
+	defer srv.Close()
+
+	httpClient := &http.Client{}
+	tokenSource := token.NewUserSource(srv.Client(), srv.URL+"/api/session", "username", "password")
+	client := NewClientWithParams(srv.URL+"/api", tokenSource, Params{
+		HTTPClient: httpClient,
+		Logger:     &log.DiscardLogger{},
+	})
+
+	version, err := client.DeploymentVersion(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version != "v20261210-1" {
+		t.Fatalf("invalid version: %q", version)
+	}
+	if httpClient.Transport != nil {
+		t.Fatalf("http client transport was modified: %T", httpClient.Transport)
+	}
+}
+
+// TestNewClientWithParamsZeroValue verifies that the zero value of Params
+// gives a working client.
+func TestNewClientWithParamsZeroValue(t *testing.T) {
+	srv := httptest.NewServer(handler.GraphQL(func(w http.ResponseWriter, req *http.Request) {
+		w.Write([]byte(`{"data":{"deploymentVersion":"v20261210-1"}}`))
+	}))
+	defer srv.Close()
+
+	tokenSource := token.NewUserSource(srv.Client(), srv.URL+"/api/session", "username", "password")
+	client := NewClientWithParams(srv.URL+"/api", tokenSource, Params{})
+
+	version, err := client.DeploymentVersion(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version != "v20261210-1" {
+		t.Fatalf("invalid version: %q", version)
 	}
 }
