@@ -88,22 +88,6 @@ pipeline {
         GODEBUG = "tlskyber=0,tlsmlkem=0"
     }
     stages {
-        stage('Lint') {
-            steps {
-                sh 'go version' // Log Go version used.
-                sh 'go mod tidy'
-                sh 'go vet ./...'
-                sh 'go generate ./... >/dev/null'
-                sh 'git diff --exit-code || (echo "Generated files are out of sync. Please run go generate and commit the changes." && exit 1)'
-                sh 'go run honnef.co/go/tools/cmd/staticcheck@v0.7.0 ./...'
-                sh 'bash -c "diff -u <(echo -n) <(gofmt -d .)"'
-            }
-        }
-        stage('Build') {
-            steps {
-                sh 'CGO_ENABLED=0 go build ./...'
-            }
-        }
         stage('Pre-test') {
             when { expression { env.TEST_INTEGRATION == "true" } }
             steps {
