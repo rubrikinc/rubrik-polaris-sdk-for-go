@@ -73,33 +73,69 @@ var sdkHeaders struct {
 
 // NewClient returns a new Client for the specified API URL.
 func NewClient(apiURL string, tokenSource token.Source) *Client {
-	return NewClientWithLogger(apiURL, tokenSource, &log.DiscardLogger{})
+	return NewClientWithParams(apiURL, tokenSource, Params{})
 }
 
 // NewClientWithLogger returns a new Client for the specified API URL, logging
 // to the given logger.
+//
+// Deprecated: use NewClientWithParams.
 func NewClientWithLogger(apiURL string, tokenSource token.Source, logger log.Logger) *Client {
-	logger.Printf(log.Info, "Polaris API URL: %s", apiURL)
+	return NewClientWithParams(apiURL, tokenSource, Params{
+		Logger: logger,
+	})
+}
+
+// Params holds the parameters used to create a new Client.
+type Params struct {
+	// HTTPClient is used to make the GraphQL requests. The client is copied
+	// and its transport is wrapped to add authentication, the client passed
+	// in is not modified. If the client's transport is nil,
+	// http.DefaultTransport is used. If nil, http.DefaultClient is used.
+	HTTPClient *http.Client
+
+	// Logger is used for logging. If nil, log.DiscardLogger is used.
+	Logger log.Logger
+}
+
+// NewClientWithParams returns a new Client for the specified API URL, using
+// the given parameters. The zero value of Params gives the same client as
+// NewClient.
+func NewClientWithParams(apiURL string, tokenSource token.Source, params Params) *Client {
+	if params.HTTPClient == nil {
+		params.HTTPClient = http.DefaultClient
+	}
+	if params.Logger == nil {
+		params.Logger = log.DiscardLogger{}
+	}
+	params.Logger.Printf(log.Info, "Polaris API URL: %s", apiURL)
+
+	// Copy the client so wrapping its transport doesn't modify the caller's
+	// client.
+	httpClient := *params.HTTPClient
+	transport := httpClient.Transport
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+	httpClient.Transport = token.NewRoundTripper(transport, tokenSource)
 
 	client := &Client{
 		gqlURL: apiURL + "/graphql",
-		client: &http.Client{
-			Transport: token.NewRoundTripper(http.DefaultTransport, tokenSource),
-		},
-		log: logger,
+		client: &httpClient,
+		log:    params.Logger,
 	}
 
 	return client
 }
 
-// Deprecated: use NewClientWithLogger.
+// Deprecated: use NewClientWithParams.
 func NewClientFromLocalUser(app, apiURL, username, password string, logger log.Logger) *Client {
 	tokenSource := token.NewUserSourceWithLogger(http.DefaultClient, apiURL, username, password, logger)
 
 	return NewClient(apiURL, tokenSource)
 }
 
-// Deprecated: use NewClientWithLogger.
+// Deprecated: use NewClientWithParams.
 func NewClientFromServiceAccount(app, apiURL, accessTokenURI, clientID, clientSecret string, logger log.Logger) *Client {
 	tokenSource := token.NewServiceAccountSourceWithLogger(http.DefaultClient, accessTokenURI, clientID, clientSecret, logger)
 

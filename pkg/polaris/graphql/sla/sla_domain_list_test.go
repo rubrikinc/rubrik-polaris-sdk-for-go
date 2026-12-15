@@ -52,7 +52,9 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		}
 
-		polClient, err := polaris.NewClientWithLogger(polAccount, logger)
+		polClient, err := polaris.NewClientWithParams(polAccount, polaris.Params{
+			Logger: logger,
+		})
 		if err != nil {
 			fmt.Printf("failed to create polaris client: %v\n", err)
 			os.Exit(1)
