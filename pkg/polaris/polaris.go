@@ -44,15 +44,23 @@ const (
 	keyTokenCacheSecret = "RUBRIK_TOKEN_CACHE_SECRET"
 )
 
-// CacheParams is used to configure the token cache.
+// TokenCache is used to configure the token cache. When passed to
+// NewClientWithParams, a nil *TokenCache enables the token cache using the
+// default directory and secret. Dir and Secret must not be set when Enable is
+// false.
 //
 // Note, if the user account or service account has environment variable
-// override enabled, the cache param values can be overridden.
-type CacheParams struct {
+// override enabled, the token cache values can be overridden.
+type TokenCache struct {
 	Enable bool   // Enable the token cache.
 	Dir    string // Directory to store the cached tokens in.
 	Secret string // Secret to encrypt the cached tokens with.
 }
+
+// CacheParams is used to configure the token cache.
+//
+// Deprecated: use TokenCache.
+type CacheParams = TokenCache
 
 // Client is used to make calls to the RSC platform.
 type Client struct {
@@ -60,22 +68,32 @@ type Client struct {
 	GQL     *graphql.Client
 }
 
-// NewClient returns a new Client for the specified Account.
+// NewClient returns a new Client for the specified Account. To customize the
+// client, use NewClientWithParams.
 //
 // The client will cache authentication tokens by default, this behavior can be
 // overridden by setting the environment variable RUBRIK_TOKEN_CACHE to
 // false, given that the account specified allows environment variable
 // overrides.
 func NewClient(account Account) (*Client, error) {
-	return NewClientWithLoggerAndCacheParams(account, CacheParams{Enable: true}, log.DiscardLogger{})
+	return NewClientWithParams(account, Params{})
 }
 
 // NewClientWithCacheParams returns a new Client for the specified Account.
 //
 // Note, the cache parameters specified can be overridden by environmental
 // variables if the specified account allows environment variable overrides.
-func NewClientWithCacheParams(account Account, cacheParams CacheParams) (*Client, error) {
-	return NewClientWithLoggerAndCacheParams(account, cacheParams, log.DiscardLogger{})
+//
+// Deprecated: use NewClientWithParams.
+func NewClientWithCacheParams(account Account, tokenCache TokenCache) (*Client, error) {
+	// Dir and secret were silently ignored when the token cache was
+	// disabled, clear them to pass the validation in NewClientWithParams.
+	if !tokenCache.Enable {
+		tokenCache = TokenCache{}
+	}
+	return NewClientWithParams(account, Params{
+		TokenCache: &tokenCache,
+	})
 }
 
 // NewClientWithLogger returns a new Client for the specified Account.
@@ -84,8 +102,12 @@ func NewClientWithCacheParams(account Account, cacheParams CacheParams) (*Client
 // overridden by setting the environment variable RUBRIK_TOKEN_CACHE to
 // false, given that the account specified allows environment variable
 // overrides.
+//
+// Deprecated: use NewClientWithParams.
 func NewClientWithLogger(account Account, logger log.Logger) (*Client, error) {
-	return NewClientWithLoggerAndCacheParams(account, CacheParams{Enable: true}, logger)
+	return NewClientWithParams(account, Params{
+		Logger: logger,
+	})
 }
 
 // NewClientWithLoggerAndCacheParams returns a new Client for the specified
@@ -93,12 +115,67 @@ func NewClientWithLogger(account Account, logger log.Logger) (*Client, error) {
 //
 // Note, the cache parameters specified can be overridden by environmental
 // variables if the specified account allows environment variable overrides.
-func NewClientWithLoggerAndCacheParams(account Account, cacheParams CacheParams, logger log.Logger) (*Client, error) {
+//
+// Deprecated: use NewClientWithParams.
+func NewClientWithLoggerAndCacheParams(account Account, tokenCache TokenCache, logger log.Logger) (*Client, error) {
+	// Dir and secret were silently ignored when the token cache was
+	// disabled, clear them to pass the validation in NewClientWithParams.
+	if !tokenCache.Enable {
+		tokenCache = TokenCache{}
+	}
+	return NewClientWithParams(account, Params{
+		Logger:     logger,
+		TokenCache: &tokenCache,
+	})
+}
+
+// Params holds the parameters used to create a new Client.
+type Params struct {
+	// HTTPClient is used for all requests made to RSC, both token requests
+	// and GraphQL requests. For GraphQL requests the client is copied and its
+	// transport is wrapped to add authentication, the client passed in is not
+	// modified. If the client's transport is nil, http.DefaultTransport is
+	// used. If nil, http.DefaultClient is used.
+	HTTPClient *http.Client
+
+	// Logger is used for logging. If nil, log.DiscardLogger is used.
+	Logger log.Logger
+
+	// TokenCache configures the token cache. If nil, the token cache is
+	// enabled using the default directory and secret. To disable the token
+	// cache, pass a TokenCache with Enable set to false. Dir and Secret must
+	// not be set when Enable is false.
+	TokenCache *TokenCache
+}
+
+// NewClientWithParams returns a new Client for the specified Account, using
+// the given parameters. The zero value of Params gives the same client as
+// NewClient.
+//
+// Note, the cache parameters specified can be overridden by environmental
+// variables if the specified account allows environment variable overrides.
+func NewClientWithParams(account Account, params Params) (*Client, error) {
+	if params.HTTPClient == nil {
+		params.HTTPClient = http.DefaultClient
+	}
+	if params.Logger == nil {
+		params.Logger = log.DiscardLogger{}
+	}
+	cacheParams := TokenCache{Enable: true}
+	if params.TokenCache != nil {
+		cacheParams = *params.TokenCache
+		if !cacheParams.Enable && (cacheParams.Dir != "" || cacheParams.Secret != "") {
+			return nil, errors.New("token cache dir and secret require the token cache to be enabled")
+		}
+	}
+
 	if account.allowEnvOverride() {
-		if val := env.Get(keyTokenCache); val != "" {
-			if b, err := strconv.ParseBool(val); err != nil {
-				cacheParams.Enable = b
+		if name, val := env.Lookup(keyTokenCache); val != "" {
+			b, err := strconv.ParseBool(val)
+			if err != nil {
+				return nil, fmt.Errorf("failed to parse %s: %s", name, err)
 			}
+			cacheParams.Enable = b
 		}
 		if val := env.Get(keyTokenCacheDir); val != "" {
 			cacheParams.Dir = val
@@ -112,10 +189,10 @@ func NewClientWithLoggerAndCacheParams(account Account, cacheParams CacheParams,
 	switch account := account.(type) {
 	case *ServiceAccount:
 		tokenSource = token.NewServiceAccountSourceWithLogger(
-			http.DefaultClient, account.TokenURL(), account.ClientID, account.ClientSecret, logger)
+			params.HTTPClient, account.TokenURL(), account.ClientID, account.ClientSecret, params.Logger)
 	case *UserAccount:
 		tokenSource = token.NewUserSourceWithLogger(
-			http.DefaultClient, account.TokenURL(), account.Username, account.Password, logger)
+			params.HTTPClient, account.TokenURL(), account.Username, account.Password, params.Logger)
 	default:
 		return nil, errors.New("invalid account type")
 	}
@@ -145,7 +222,10 @@ func NewClientWithLoggerAndCacheParams(account Account, cacheParams CacheParams,
 
 	return &Client{
 		Account: account,
-		GQL:     graphql.NewClientWithLogger(account.APIURL(), tokenSource, logger),
+		GQL: graphql.NewClientWithParams(account.APIURL(), tokenSource, graphql.Params{
+			HTTPClient: params.HTTPClient,
+			Logger:     params.Logger,
+		}),
 	}, nil
 }
 

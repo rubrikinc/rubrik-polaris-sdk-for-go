@@ -143,7 +143,7 @@ func awsUpdateStack(ctx context.Context, logger log.Logger, config aws.Config, s
 func awsDeleteStack(ctx context.Context, logger log.Logger, config aws.Config, stackName string) error {
 	client := cloudformation.NewFromConfig(config)
 
-	logger.Printf(log.Debug, "Deleting CloudFormation stack: %v", stackName)
+	logger.Printf(log.Info, "Deleting CloudFormation stack: %v", stackName)
 	_, err := client.DeleteStack(ctx, &cloudformation.DeleteStackInput{StackName: &stackName})
 	if err != nil {
 		return fmt.Errorf("failed to delete CloudFormation stack %q in region %q: %v", stackName, config.Region, err)
