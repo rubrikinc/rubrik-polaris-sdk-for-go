@@ -60,6 +60,7 @@ const (
 	DataCenterRoleBasedArchival                 = "DATA_CENTER_ROLE_BASED_ARCHIVAL"
 	DSPMData                                    = "DSPM_DATA"
 	DSPMMetadata                                = "DSPM_METADATA"
+	EventHubIngestion                           = "EVENT_HUB_INGESTION"
 	Exocompute                                  = "EXOCOMPUTE"
 	GCPBigQueryProtection                       = "GCP_BIGQUERY_PROTECTION"
 	GCPBigQueryReservation                      = "GCP_BIGQUERY_RESERVATION"
@@ -418,13 +419,18 @@ type cloudAccountPermissionGroups map[cloudAccountType][]PermissionGroup
 //
 // public is true if the feature is exposed by the SDK. Features which are not
 // public are known to the SDK but can't be used yet.
+//
+// azureRegionAlignment describes whether updating Azure Cloud Discovery
+// changes this feature's regions. Aligned entries match AzureCustomerRegionalFeatures
+// in the RSC cloudaccounts service. Unclassified features default to unknown.
 var featureInfoMap = map[string]struct {
 	permissionGroups map[cloudAccountType][]PermissionGroup
 
 	// Feature properties.
-	allowed    bool
-	protection bool
-	public     bool
+	allowed              bool
+	protection           bool
+	public               bool
+	azureRegionAlignment AzureRegionAlignment
 }{
 	// Not an RSC feature, refers to all features of a cloud account.
 	All: {},
@@ -480,6 +486,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	// Parent feature of the other Azure DevOps features, not onboarded through
 	// any of the cloud account types.
@@ -509,6 +516,7 @@ var featureInfoMap = map[string]struct {
 		},
 	},
 	AzurePostgresFlexibleServerProtection: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
 		permissionGroups: cloudAccountPermissionGroups{
 			azureSubscription: {
 				PermissionGroupBasic,
@@ -519,6 +527,7 @@ var featureInfoMap = map[string]struct {
 		public:     true,
 	},
 	AzureSQLDBProtection: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			azureSubscription: {
 				PermissionGroupBasic,
@@ -530,6 +539,7 @@ var featureInfoMap = map[string]struct {
 		public:     true,
 	},
 	AzureSQLMIProtection: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			azureSubscription: {
 				PermissionGroupBasic,
@@ -545,6 +555,7 @@ var featureInfoMap = map[string]struct {
 	// Internal. Not onboarded through any of the cloud account types.
 	CloudAccounts: {},
 	CloudCostReport: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -556,6 +567,7 @@ var featureInfoMap = map[string]struct {
 		allowed: true,
 	},
 	CloudDiscovery: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -575,6 +587,7 @@ var featureInfoMap = map[string]struct {
 		public:     true,
 	},
 	CloudNativeArchival: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -595,6 +608,7 @@ var featureInfoMap = map[string]struct {
 		public: true,
 	},
 	CloudNativeArchivalEncryption: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
 		permissionGroups: cloudAccountPermissionGroups{
 			azureSubscription: {
 				PermissionGroupBasic,
@@ -604,6 +618,7 @@ var featureInfoMap = map[string]struct {
 		public: true,
 	},
 	CloudNativeBlobProtection: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			azureSubscription: {
 				PermissionGroupBasic,
@@ -650,6 +665,7 @@ var featureInfoMap = map[string]struct {
 		public:     true,
 	},
 	CloudNativeProtection: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -701,6 +717,7 @@ var featureInfoMap = map[string]struct {
 		public:     true,
 	},
 	CloudNativeUEMKeyManagement: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -739,6 +756,7 @@ var featureInfoMap = map[string]struct {
 		protection: true,
 	},
 	CyberRecoveryDataClassificationData: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -747,6 +765,7 @@ var featureInfoMap = map[string]struct {
 		public: true,
 	},
 	CyberRecoveryDataClassificationMetadata: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -758,6 +777,7 @@ var featureInfoMap = map[string]struct {
 	// cloud account types.
 	DataCenterRoleBasedArchival: {},
 	DSPMData: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -766,6 +786,7 @@ var featureInfoMap = map[string]struct {
 		public: true,
 	},
 	DSPMMetadata: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -773,7 +794,16 @@ var featureInfoMap = map[string]struct {
 		},
 		public: true,
 	},
+	EventHubIngestion: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
+		permissionGroups: cloudAccountPermissionGroups{
+			azureSubscription: {
+				PermissionGroupBasic,
+			},
+		},
+	},
 	Exocompute: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupBasic,
@@ -854,6 +884,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubDeveloperCollaborationProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
@@ -863,6 +894,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubPackagesProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
@@ -871,6 +903,7 @@ var featureInfoMap = map[string]struct {
 			},
 		},
 		protection: true,
+		public:     true,
 	},
 	GitHubRepositoryProtection: {
 		permissionGroups: cloudAccountPermissionGroups{
@@ -940,6 +973,7 @@ var featureInfoMap = map[string]struct {
 		},
 	},
 	LaminarTargetApplication: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			azureSubscription: {
 				PermissionGroupBasic,
@@ -947,6 +981,7 @@ var featureInfoMap = map[string]struct {
 		},
 	},
 	LaminarTargetManagedIdentity: {
+		azureRegionAlignment: AzureRegionAlignmentCloudDiscovery,
 		permissionGroups: cloudAccountPermissionGroups{
 			azureSubscription: {
 				PermissionGroupBasic,
@@ -1002,6 +1037,7 @@ var featureInfoMap = map[string]struct {
 		protection: true,
 	},
 	ServerAndApps: {
+		azureRegionAlignment: AzureRegionAlignmentIndependent,
 		permissionGroups: cloudAccountPermissionGroups{
 			awsAccountCFT: {
 				PermissionGroupCCES,

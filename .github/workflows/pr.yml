@@ -1,0 +1,47 @@
+# Lint and build checks for pull requests. Integration tests run on Jenkins.
+
+name: pr
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+      - name: Set up Go
+        uses: actions/setup-go@v6.3.0
+        with:
+          go-version-file: "go.mod"
+      - name: Go version
+        run: go version
+      - name: Tidy
+        run: go mod tidy
+      - name: Vet
+        run: go vet ./...
+      - name: Generate
+        run: go generate ./... >/dev/null
+      - name: Check generated files and go.mod are in sync
+        run: git diff --exit-code || (echo "Generated files are out of sync. Please run go generate and commit the changes." && exit 1)
+      - name: Staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.7.0 ./...
+      - name: Gofmt
+        run: diff -u <(echo -n) <(gofmt -d .)
+        shell: bash
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+      - name: Set up Go
+        uses: actions/setup-go@v6.3.0
+        with:
+          go-version-file: "go.mod"
+      - name: Build
+        run: go build ./...
+        env:
+          CGO_ENABLED: "0"

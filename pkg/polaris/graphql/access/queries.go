@@ -37,6 +37,14 @@ var addRoleAssignmentQuery = `mutation SdkGolangAddRoleAssignment(
     )
 }`
 
+// allApplicableRootsForOperation GraphQL query
+var allApplicableRootsForOperationQuery = `query SdkGolangAllApplicableRootsForOperation($operation: Operation!) {
+    result: allApplicableRootsForOperation(operation: $operation) {
+        rootId
+        scope
+    }
+}`
+
 // allCurrentOrgIdentityProviders GraphQL query
 var allCurrentOrgIdentityProvidersQuery = `query SdkGolangAllCurrentOrgIdentityProviders {
     result: allCurrentOrgIdentityProviders {

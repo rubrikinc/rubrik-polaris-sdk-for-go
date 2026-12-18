@@ -62,6 +62,7 @@ var (
 	FeatureDataCenterRoleBasedArchival                 = Feature{Name: DataCenterRoleBasedArchival}
 	FeatureDSPMData                                    = Feature{Name: DSPMData}
 	FeatureDSPMMetadata                                = Feature{Name: DSPMMetadata}
+	FeatureEventHubIngestion                           = Feature{Name: EventHubIngestion}
 	FeatureExocompute                                  = Feature{Name: Exocompute}
 	FeatureGCPBigQueryProtection                       = Feature{Name: GCPBigQueryProtection}
 	FeatureGCPBigQueryReservation                      = Feature{Name: GCPBigQueryReservation}
@@ -129,6 +130,26 @@ func (f Feature) HasPermissionGroup(permissionGroup PermissionGroup) bool {
 // map. Unknown features are not protection features.
 func (f Feature) IsProtectionFeature() bool {
 	return featureInfoMap[f.Name].protection
+}
+
+// AzureRegionAlignment describes how an Azure subscription feature's regions
+// are affected by a Cloud Discovery region update.
+type AzureRegionAlignment uint8
+
+const (
+	// AzureRegionAlignmentUnknown means the feature's behavior has not been classified.
+	AzureRegionAlignmentUnknown AzureRegionAlignment = iota
+	// AzureRegionAlignmentIndependent means a Cloud Discovery update does not change the feature's regions.
+	AzureRegionAlignmentIndependent
+	// AzureRegionAlignmentCloudDiscovery means RSC aligns the feature's regions with Cloud Discovery.
+	AzureRegionAlignmentCloudDiscovery
+)
+
+// AzureSubscriptionRegionAlignment reports how RSC handles this feature's
+// regions when updating Cloud Discovery on an Azure subscription. An
+// unclassified feature returns AzureRegionAlignmentUnknown.
+func (f Feature) AzureSubscriptionRegionAlignment() AzureRegionAlignment {
+	return featureInfoMap[f.Name].azureRegionAlignment
 }
 
 // String returns a string representation of the feature.
