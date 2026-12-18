@@ -63,9 +63,13 @@ type AWSKMSMappingStatus struct {
 	StackARN           string                       `json:"stackArn"`
 }
 
-// AWSKMSMappingAction describes any AWS-side work required to complete a map
-// or unmap. Apply the CloudFormation update or change the application
-// account's IAM role policy, depending on the onboarding method.
+// AWSKMSMappingAction describes the AWS-side work RSC requests to complete a
+// map or unmap. The caller applies the CloudFormation update or changes the
+// application's IAM role policy, depending on the onboarding method.
+//
+// CloudFormationURL opens the AWS console for review and approval. TemplateURL
+// points to the RSC-generated template for callers that manage CloudFormation
+// separately. These URLs can expire and should not be logged.
 type AWSKMSMappingAction struct {
 	AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
 	CloudFormationURL string    `json:"cloudFormationUrl"`

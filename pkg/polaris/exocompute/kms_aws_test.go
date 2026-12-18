@@ -124,6 +124,17 @@ func TestAWSKMSMapping(t *testing.T) {
 			wantError: "verify that Cloud Native Protection or RDS Protection is enabled",
 		},
 		{
+			name:  "UnmapCFT",
+			call:  unmapKMS,
+			query: []string{"result: unmapCloudAccountExocomputeAccount", "cloudFormationUrl", "templateUrl", "isPendingApproval"},
+			vars:  appVars,
+			reply: `{"isSuccess":true,"results":[{"applicationCloudAccountId":"APP_ID","cloudFormationUrl":"https://example.com/revoke","templateUrl":"https://example.com/revoke-template","isPendingApproval":true}]}`,
+			want: exocompute.AWSKMSMappingAction{
+				AppCloudAccountID: app, PendingApproval: true, CloudFormationURL: "https://example.com/revoke",
+				TemplateURL: "https://example.com/revoke-template",
+			},
+		},
+		{
 			name:  "UnmapNeedsManualRevoke",
 			call:  unmapKMS,
 			query: []string{"result: unmapCloudAccountExocomputeAccount", "isPendingApproval"},

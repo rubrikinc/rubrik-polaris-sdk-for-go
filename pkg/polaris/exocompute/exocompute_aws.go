@@ -370,8 +370,9 @@ func (a API) UnmapAWSCloudAccount(ctx context.Context, appCloudAccountID uuid.UU
 	return nil
 }
 
-// MapAWSCloudAccountWithKMSSharing maps an AWS application account to a host
-// and returns the CloudFormation or IAM action needed to enable KMS sharing.
+// MapAWSCloudAccountWithKMSSharing requests a mapping between an AWS application
+// account and a host. It returns any CloudFormation or IAM action for the caller
+// to apply. Use AWSKMSMappingStatus to check whether KMS sharing is active.
 func (a API) MapAWSCloudAccountWithKMSSharing(ctx context.Context, appCloudAccountID, hostCloudAccountID uuid.UUID) (exocompute.AWSKMSMappingAction, error) {
 	a.log.Print(log.Trace)
 
@@ -383,8 +384,9 @@ func (a API) MapAWSCloudAccountWithKMSSharing(ctx context.Context, appCloudAccou
 	return action, nil
 }
 
-// UnmapAWSCloudAccountWithKMSSharing unmaps an AWS application account and
-// returns the CloudFormation or IAM action needed to finish revoking KMS sharing.
+// UnmapAWSCloudAccountWithKMSSharing requests removal of an AWS application
+// account mapping. It returns any CloudFormation or IAM action for the caller
+// to apply to finish revoking KMS sharing.
 func (a API) UnmapAWSCloudAccountWithKMSSharing(ctx context.Context, appCloudAccountID uuid.UUID) (exocompute.AWSKMSMappingAction, error) {
 	a.log.Print(log.Trace)
 
