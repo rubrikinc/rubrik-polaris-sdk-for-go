@@ -1,0 +1,11 @@
+query RubrikPolarisSDKRequest($id: UUID!) {
+    result: slaDomain(id: $id) {
+        ... on GlobalSlaReply {
+            objectSpecificConfigs {
+                githubSlaConfig {
+                    isDeveloperCollaborationEnabled
+                }
+            }
+        }
+    }
+}

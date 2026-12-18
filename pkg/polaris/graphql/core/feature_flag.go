@@ -38,6 +38,8 @@ const (
 	FeatureFlagAzureCloudAccountsManagementGroup FeatureFlagName = "AZURE_CLOUDACCOUNTS_MANAGEMENT_GROUP_ENABLED"
 	FeatureFlagCloudClusterES                    FeatureFlagName = "CLOUD_CLUSTER_ES_ENABLED"
 	FeatureFlagGCPCloudDiscovery                 FeatureFlagName = "REL_ENABLE_CNP_GCP_CLOUD_DISCOVERY_MODE"
+	FeatureFlagGitHubActionsProtection           FeatureFlagName = "REL_ENABLE_GITHUB_ACTIONS_PROTECTION"
+	FeatureFlagGitHubDeveloperCollaboration      FeatureFlagName = "REL_ENABLE_GITHUB_DEVELOPER_COLLABORATION"
 	FeatureFlagMultipleKeyValuePairsInTagRules   FeatureFlagName = "CNP_MULTIPLE_KEY_VALUE_PAIRS_IN_TAG_RULES_ENABLED"
 	FeatureFlagPolicyEngineEnabled               FeatureFlagName = "POLICY_ENGINE_ENABLED"
 
