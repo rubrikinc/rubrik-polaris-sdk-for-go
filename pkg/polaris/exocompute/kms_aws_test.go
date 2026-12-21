@@ -41,6 +41,8 @@ import (
 func TestAWSKMSMapping(t *testing.T) {
 	const appID = "aec60ea2-dd85-483b-88ea-294096493cac"
 	const hostID = "afc24b01-6586-47cc-896a-8a5aed160b82"
+	const gatewayKeyARN = "arn:aws:kms:us-east-1:123456789012:key/mrk-0123456789abcdef0123456789abcdef"
+	const stackARN = "arn:aws:cloudformation:us-east-1:123456789012:stack/example/00000000-0000-4000-8000-000000000000"
 	app, host := uuid.MustParse(appID), uuid.MustParse(hostID)
 
 	mapKMS := func(ctx context.Context, api API) (any, error) {
@@ -116,6 +118,14 @@ func TestAWSKMSMapping(t *testing.T) {
 			wantError: "unsupported onboarding type",
 		},
 		{
+			name:      "MapFailedWithoutAccountError",
+			call:      mapKMS,
+			query:     []string{"result: mapCloudAccountExocomputeAccount", "isSuccess"},
+			vars:      mapVars,
+			reply:     `{"isSuccess":false,"results":[{"applicationCloudAccountId":"APP_ID"}]}`,
+			wantError: "KMS mapping operation did not succeed",
+		},
+		{
 			name:      "MapSkippedAccount",
 			call:      mapKMS,
 			query:     []string{"result: mapCloudAccountExocomputeAccount", "results"},
@@ -164,10 +174,38 @@ func TestAWSKMSMapping(t *testing.T) {
 			query: []string{"result: awsExocomputeKmsMappingStatus", "kmsSharingMode", "provisioningStatus"},
 			vars:  appVars,
 			reply: `{"results":[{"applicationCloudAccountId":"APP_ID","kmsSharingMode":"KMS_SHARING_MODE_SHARING_ONLY","provisioningStatus":"KMS_MAPPING_PROVISIONING_STATUS_CONNECTING"}]}`,
-			want: exocompute.AWSKMSMappingStatus{
+			want: exocompute.AWSKMSMappingStatusResult{
 				AppCloudAccountID: app, SharingMode: exocompute.KMSSharingModeSharingOnly,
 				ProvisioningStatus: exocompute.KMSMappingProvisioningStatusConnecting,
 			},
+		},
+		{
+			name:  "StatusWithARNs",
+			call:  getStatus,
+			query: []string{"result: awsExocomputeKmsMappingStatus", "gatewayKmsKeyArn", "stackArn"},
+			vars:  appVars,
+			reply: `{"results":[{"applicationCloudAccountId":"APP_ID","kmsSharingMode":"KMS_SHARING_MODE_SHARING_AND_GATEWAY","provisioningStatus":"KMS_MAPPING_PROVISIONING_STATUS_CONNECTED","gatewayKmsKeyArn":"` + gatewayKeyARN + `","stackArn":"` + stackARN + `"}]}`,
+			want: exocompute.AWSKMSMappingStatusResult{
+				AppCloudAccountID: app, SharingMode: exocompute.KMSSharingModeSharingAndGateway,
+				ProvisioningStatus: exocompute.KMSMappingProvisioningStatusConnected,
+				GatewayKMSKeyARN:   gatewayKeyARN, StackARN: stackARN,
+			},
+		},
+		{
+			name:      "StatusMissingResult",
+			call:      getStatus,
+			query:     []string{"result: awsExocomputeKmsMappingStatus"},
+			vars:      appVars,
+			reply:     `{"results":[]}`,
+			wantError: "missing KMS mapping status for application cloud account " + appID,
+		},
+		{
+			name:      "StatusUnexpectedAccount",
+			call:      getStatus,
+			query:     []string{"result: awsExocomputeKmsMappingStatus"},
+			vars:      appVars,
+			reply:     `{"results":[{"applicationCloudAccountId":"` + hostID + `"}]}`,
+			wantError: "missing KMS mapping status for application cloud account " + appID,
 		},
 		{
 			name:  "Confirm",

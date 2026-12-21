@@ -52,10 +52,10 @@ const (
 	KMSMappingProvisioningStatusUnspecified KMSMappingProvisioningStatus = "KMS_MAPPING_PROVISIONING_STATUS_UNSPECIFIED"
 )
 
-// AWSKMSMappingStatus reports the sharing mode and provisioning state for an
-// application cloud account. A CONNECTING mapping reports its requested mode
+// AWSKMSMappingStatusResult reports the sharing mode and provisioning state for
+// an application cloud account. A CONNECTING mapping reports its requested mode
 // before permissions are in effect.
-type AWSKMSMappingStatus struct {
+type AWSKMSMappingStatusResult struct {
 	AppCloudAccountID  uuid.UUID                    `json:"applicationCloudAccountId"`
 	GatewayKMSKeyARN   string                       `json:"gatewayKmsKeyArn"`
 	SharingMode        KMSSharingMode               `json:"kmsSharingMode"`
@@ -87,6 +87,8 @@ type awsKMSMappingReply struct {
 // MapAWSCloudAccountWithKMSSharing maps an application account to an Exocompute
 // host and requests automated KMS key sharing. It does not create a gateway key.
 func MapAWSCloudAccountWithKMSSharing(ctx context.Context, gql *graphql.Client, appCloudAccountID, hostCloudAccountID uuid.UUID) (AWSKMSMappingAction, error) {
+	gql.Log().Print(log.Trace)
+
 	query := mapAwsCloudAccountsWithKmsSharingQuery
 	reply, err := requestAWSKMSMapping[awsKMSMappingReply](ctx, gql, query, struct {
 		AppCloudAccountID  uuid.UUID `json:"applicationCloudAccountId"`
@@ -114,6 +116,8 @@ func MapAWSCloudAccountWithKMSSharing(ctx context.Context, gql *graphql.Client, 
 // the AWS-side revoke action, if any. A pending revoke with no CloudFormation
 // URL and an empty policy requires removing the policy and confirming the revoke.
 func UnmapAWSCloudAccountWithKMSSharing(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID) (AWSKMSMappingAction, error) {
+	gql.Log().Print(log.Trace)
+
 	query := unmapAwsCloudAccountsWithKmsSharingQuery
 	reply, err := requestAWSKMSMapping[awsKMSMappingReply](ctx, gql, query, struct {
 		AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
@@ -148,20 +152,22 @@ func (r awsKMSMappingReply) action(appCloudAccountID uuid.UUID) (AWSKMSMappingAc
 	return action, nil
 }
 
-// GetAWSKMSMappingStatus returns the provisioning state for the application
+// AWSKMSMappingStatus returns the provisioning state for the application
 // account, including mappings that are pending approval or being revoked.
-func GetAWSKMSMappingStatus(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID) (AWSKMSMappingStatus, error) {
+func AWSKMSMappingStatus(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID) (AWSKMSMappingStatusResult, error) {
+	gql.Log().Print(log.Trace)
+
 	query := awsExocomputeKmsMappingStatusQuery
 	reply, err := requestAWSKMSMapping[struct {
-		Results []AWSKMSMappingStatus `json:"results"`
+		Results []AWSKMSMappingStatusResult `json:"results"`
 	}](ctx, gql, query, struct {
 		AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
 	}{appCloudAccountID})
 	if err != nil {
-		return AWSKMSMappingStatus{}, err
+		return AWSKMSMappingStatusResult{}, err
 	}
 	if len(reply.Results) != 1 || reply.Results[0].AppCloudAccountID != appCloudAccountID {
-		return AWSKMSMappingStatus{}, graphql.ResponseError(query, fmt.Errorf("missing KMS mapping status for application cloud account %s", appCloudAccountID))
+		return AWSKMSMappingStatusResult{}, graphql.ResponseError(query, fmt.Errorf("missing KMS mapping status for application cloud account %s", appCloudAccountID))
 	}
 
 	return reply.Results[0], nil
@@ -170,6 +176,8 @@ func GetAWSKMSMappingStatus(ctx context.Context, gql *graphql.Client, appCloudAc
 // UpdateManualKMSMapping confirms a sharing-only mapping or revoke for a
 // manually onboarded AWS application account after the IAM change is applied.
 func UpdateManualKMSMapping(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID) error {
+	gql.Log().Print(log.Trace)
+
 	query := updateManualKmsMappingQuery
 	reply, err := requestAWSKMSMapping[struct {
 		Results []struct {
@@ -193,8 +201,6 @@ func UpdateManualKMSMapping(ctx context.Context, gql *graphql.Client, appCloudAc
 }
 
 func requestAWSKMSMapping[R any](ctx context.Context, gql *graphql.Client, query string, params any) (R, error) {
-	gql.Log().Print(log.Trace)
-
 	var payload struct {
 		Data struct {
 			Result R `json:"result"`

@@ -400,12 +400,12 @@ func (a API) UnmapAWSCloudAccountWithKMSSharing(ctx context.Context, appCloudAcc
 
 // AWSKMSMappingStatus returns the KMS sharing mode and provisioning status
 // for the specified AWS application account.
-func (a API) AWSKMSMappingStatus(ctx context.Context, appCloudAccountID uuid.UUID) (exocompute.AWSKMSMappingStatus, error) {
+func (a API) AWSKMSMappingStatus(ctx context.Context, appCloudAccountID uuid.UUID) (exocompute.AWSKMSMappingStatusResult, error) {
 	a.log.Print(log.Trace)
 
-	status, err := exocompute.GetAWSKMSMappingStatus(ctx, a.client, appCloudAccountID)
+	status, err := exocompute.AWSKMSMappingStatus(ctx, a.client, appCloudAccountID)
 	if err != nil {
-		return exocompute.AWSKMSMappingStatus{}, fmt.Errorf("failed to get KMS mapping status for application cloud account %s: %w", appCloudAccountID, err)
+		return exocompute.AWSKMSMappingStatusResult{}, fmt.Errorf("failed to get KMS mapping status for application cloud account %s: %w", appCloudAccountID, err)
 	}
 
 	return status, nil
