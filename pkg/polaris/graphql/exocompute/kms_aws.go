@@ -89,11 +89,35 @@ type awsKMSMappingReply struct {
 func MapAWSCloudAccountWithKMSSharing(ctx context.Context, gql *graphql.Client, appCloudAccountID, hostCloudAccountID uuid.UUID) (AWSKMSMappingAction, error) {
 	gql.Log().Print(log.Trace)
 
-	query := mapAwsCloudAccountsWithKmsSharingQuery
-	reply, err := requestAWSKMSMapping[awsKMSMappingReply](ctx, gql, query, struct {
+	return mapAWSCloudAccountWithKMS(ctx, gql, appCloudAccountID, mapAwsCloudAccountsWithKmsSharingQuery, struct {
 		AppCloudAccountID  uuid.UUID `json:"applicationCloudAccountId"`
 		HostCloudAccountID uuid.UUID `json:"exocomputeCloudAccountId"`
 	}{appCloudAccountID, hostCloudAccountID})
+}
+
+// MapAWSCloudAccountWithKMSGatewayKey requests sharing and a gateway key.
+// Pass the primary multi-Region KMS key ARN for a manually onboarded application
+// account. Leave it empty for CloudFormation-managed accounts.
+func MapAWSCloudAccountWithKMSGatewayKey(ctx context.Context, gql *graphql.Client, appCloudAccountID, hostCloudAccountID uuid.UUID, gatewayKMSKeyARN string) (AWSKMSMappingAction, error) {
+	gql.Log().Print(log.Trace)
+
+	type gatewayKeyEntry struct {
+		AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
+		GatewayKMSKeyARN  string    `json:"gatewayKmsKeyArn"`
+	}
+	keys := []gatewayKeyEntry{}
+	if gatewayKMSKeyARN != "" {
+		keys = append(keys, gatewayKeyEntry{appCloudAccountID, gatewayKMSKeyARN})
+	}
+	return mapAWSCloudAccountWithKMS(ctx, gql, appCloudAccountID, mapAwsCloudAccountsWithKmsGatewayKeyQuery, struct {
+		AppCloudAccountID  uuid.UUID         `json:"applicationCloudAccountId"`
+		HostCloudAccountID uuid.UUID         `json:"exocomputeCloudAccountId"`
+		GatewayKMSKeys     []gatewayKeyEntry `json:"gatewayKmsKeyArnByAccount"`
+	}{appCloudAccountID, hostCloudAccountID, keys})
+}
+
+func mapAWSCloudAccountWithKMS(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID, query string, params any) (AWSKMSMappingAction, error) {
+	reply, err := requestAWSKMSMapping[awsKMSMappingReply](ctx, gql, query, params)
 	if err != nil {
 		return AWSKMSMappingAction{}, err
 	}
@@ -178,15 +202,32 @@ func AWSKMSMappingStatus(ctx context.Context, gql *graphql.Client, appCloudAccou
 func UpdateManualKMSMapping(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID) error {
 	gql.Log().Print(log.Trace)
 
-	query := updateManualKmsMappingQuery
+	return updateManualKMSMapping(ctx, gql, appCloudAccountID, updateManualKmsMappingQuery, struct {
+		AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
+	}{appCloudAccountID})
+}
+
+// UpdateManualKMSMappingWithGatewayKey confirms a pending manual gateway
+// mapping. Pass the same primary multi-Region key ARN used to map the account.
+func UpdateManualKMSMappingWithGatewayKey(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID, gatewayKMSKeyARN string) error {
+	gql.Log().Print(log.Trace)
+
+	if gatewayKMSKeyARN == "" {
+		return errors.New("gateway KMS key ARN is required to confirm a manual gateway mapping")
+	}
+	return updateManualKMSMapping(ctx, gql, appCloudAccountID, updateManualKmsMappingWithGatewayKeyQuery, struct {
+		AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
+		GatewayKMSKeyARN  string    `json:"gatewayKmsKeyArn"`
+	}{appCloudAccountID, gatewayKMSKeyARN})
+}
+
+func updateManualKMSMapping(ctx context.Context, gql *graphql.Client, appCloudAccountID uuid.UUID, query string, params any) error {
 	reply, err := requestAWSKMSMapping[struct {
 		Results []struct {
 			AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
 			ErrorMessage      string    `json:"errorMessage"`
 		} `json:"results"`
-	}](ctx, gql, query, struct {
-		AppCloudAccountID uuid.UUID `json:"applicationCloudAccountId"`
-	}{appCloudAccountID})
+	}](ctx, gql, query, params)
 	if err != nil {
 		return err
 	}
