@@ -38,6 +38,21 @@ import (
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql/exocompute"
 )
 
+func TestAWSKMSMappingConfirmGatewayWithEmptyARN(t *testing.T) {
+	srv := httptest.NewTLSServer(handler.GraphQL(func(w http.ResponseWriter, _ *http.Request) {
+		t.Error("confirmation sent a GraphQL request with an empty gateway key ARN")
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer srv.Close()
+
+	gql := graphql.NewTestClient(srv)
+	api := API{client: gql, log: gql.Log()}
+	err := api.ConfirmAWSManualKMSMappingWithGatewayKey(t.Context(), uuid.New(), "")
+	if err == nil || !strings.Contains(err.Error(), "gateway KMS key ARN is required") {
+		t.Fatalf("expected an empty ARN validation error, got %v", err)
+	}
+}
+
 func TestAWSKMSMapping(t *testing.T) {
 	const appID = "aec60ea2-dd85-483b-88ea-294096493cac"
 	const hostID = "afc24b01-6586-47cc-896a-8a5aed160b82"
