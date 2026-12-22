@@ -384,6 +384,22 @@ func (a API) MapAWSCloudAccountWithKMSSharing(ctx context.Context, appCloudAccou
 	return action, nil
 }
 
+// MapAWSCloudAccountWithKMSGatewayKey maps an AWS application account to an
+// Exocompute host with automated sharing and a gateway key. Pass the primary
+// multi-Region key ARN for manual onboarding, or an empty string to let RSC
+// provision the key via CloudFormation. Apply the returned IAM policy or
+// approve the stack update in AWS to continue.
+func (a API) MapAWSCloudAccountWithKMSGatewayKey(ctx context.Context, appCloudAccountID, hostCloudAccountID uuid.UUID, gatewayKMSKeyARN string) (exocompute.AWSKMSMappingAction, error) {
+	a.log.Print(log.Trace)
+
+	action, err := exocompute.MapAWSCloudAccountWithKMSGatewayKey(ctx, a.client, appCloudAccountID, hostCloudAccountID, gatewayKMSKeyARN)
+	if err != nil {
+		return exocompute.AWSKMSMappingAction{}, fmt.Errorf("failed to map application cloud account %s to host cloud account %s with a KMS gateway key: %w", appCloudAccountID, hostCloudAccountID, err)
+	}
+
+	return action, nil
+}
+
 // UnmapAWSCloudAccountWithKMSSharing requests removal of an AWS application
 // account mapping. It returns any CloudFormation or IAM action for the caller
 // to apply to finish revoking KMS sharing.
@@ -419,6 +435,19 @@ func (a API) ConfirmAWSManualKMSMapping(ctx context.Context, appCloudAccountID u
 
 	if err := exocompute.UpdateManualKMSMapping(ctx, a.client, appCloudAccountID); err != nil {
 		return fmt.Errorf("failed to confirm manual KMS mapping for application cloud account %s: %w", appCloudAccountID, err)
+	}
+
+	return nil
+}
+
+// ConfirmAWSManualKMSMappingWithGatewayKey finalizes a pending manual gateway
+// mapping. Call it after attaching the IAM policy returned by the map
+// operation, and use the same primary multi-Region key ARN.
+func (a API) ConfirmAWSManualKMSMappingWithGatewayKey(ctx context.Context, appCloudAccountID uuid.UUID, gatewayKMSKeyARN string) error {
+	a.log.Print(log.Trace)
+
+	if err := exocompute.UpdateManualKMSMappingWithGatewayKey(ctx, a.client, appCloudAccountID, gatewayKMSKeyARN); err != nil {
+		return fmt.Errorf("failed to confirm manual KMS gateway mapping for application cloud account %s: %w", appCloudAccountID, err)
 	}
 
 	return nil

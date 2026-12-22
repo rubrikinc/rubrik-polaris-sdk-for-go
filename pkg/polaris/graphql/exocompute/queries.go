@@ -348,6 +348,36 @@ var gcpExocomputeConfigsQuery = `query SdkGolangGcpExocomputeConfigs(
     }
 }`
 
+// mapAwsCloudAccountsWithKmsGatewayKey GraphQL query
+var mapAwsCloudAccountsWithKmsGatewayKeyQuery = `mutation SdkGolangMapAwsCloudAccountsWithKmsGatewayKey(
+    $applicationCloudAccountId: UUID!,
+    $exocomputeCloudAccountId: UUID!,
+    $gatewayKmsKeyArnByAccount: [AwsGatewayKmsKeyArnEntryInput!]!
+) {
+    result: mapCloudAccountExocomputeAccount(input: {
+        exocomputeCloudAccountId: $exocomputeCloudAccountId,
+        cloudAccountIds:          [$applicationCloudAccountId],
+        cloudVendor:              AWS,
+        cloudSpecificParams: {
+            awsParams: {
+                shouldEnableAutomatedKeySharing: true,
+                shouldEnableGatewayKeyCreation: true,
+                gatewayKmsKeyArnByAccount: $gatewayKmsKeyArnByAccount
+            }
+        }
+    }) {
+        isSuccess
+        results {
+            applicationCloudAccountId
+            cloudFormationUrl
+            errorMessage
+            isPendingApproval
+            manualRolePolicyJson
+            templateUrl
+        }
+    }
+}`
+
 // mapAwsCloudAccountsWithKmsSharing GraphQL query
 var mapAwsCloudAccountsWithKmsSharingQuery = `mutation SdkGolangMapAwsCloudAccountsWithKmsSharing(
     $applicationCloudAccountId: UUID!,
@@ -471,6 +501,18 @@ var unmapCloudAccountExocomputeAccountQuery = `mutation SdkGolangUnmapCloudAccou
 var updateManualKmsMappingQuery = `mutation SdkGolangUpdateManualKmsMapping($applicationCloudAccountId: UUID!) {
     result: updateManualKmsMapping(input: {
         accounts: [{ applicationCloudAccountId: $applicationCloudAccountId }]
+    }) {
+        results {
+            applicationCloudAccountId
+            errorMessage
+        }
+    }
+}`
+
+// updateManualKmsMappingWithGatewayKey GraphQL query
+var updateManualKmsMappingWithGatewayKeyQuery = `mutation SdkGolangUpdateManualKmsMappingWithGatewayKey($applicationCloudAccountId: UUID!, $gatewayKmsKeyArn: String!) {
+    result: updateManualKmsMapping(input: {
+        accounts: [{ applicationCloudAccountId: $applicationCloudAccountId, gatewayKmsKeyArn: $gatewayKmsKeyArn }]
     }) {
         results {
             applicationCloudAccountId
