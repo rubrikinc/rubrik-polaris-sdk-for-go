@@ -1,0 +1,10 @@
+mutation RubrikPolarisSDKRequest($applicationCloudAccountId: UUID!, $gatewayKmsKeyArn: String!) {
+    result: updateManualKmsMapping(input: {
+        accounts: [{ applicationCloudAccountId: $applicationCloudAccountId, gatewayKmsKeyArn: $gatewayKmsKeyArn }]
+    }) {
+        results {
+            applicationCloudAccountId
+            errorMessage
+        }
+    }
+}

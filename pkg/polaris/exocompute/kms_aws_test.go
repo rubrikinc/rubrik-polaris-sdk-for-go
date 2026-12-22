@@ -38,6 +38,21 @@ import (
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql/exocompute"
 )
 
+func TestAWSKMSMappingConfirmGatewayWithEmptyARN(t *testing.T) {
+	srv := httptest.NewTLSServer(handler.GraphQL(func(w http.ResponseWriter, _ *http.Request) {
+		t.Error("confirmation sent a GraphQL request with an empty gateway key ARN")
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer srv.Close()
+
+	gql := graphql.NewTestClient(srv)
+	api := API{client: gql, log: gql.Log()}
+	err := api.ConfirmAWSManualKMSMappingWithGatewayKey(t.Context(), uuid.New(), "")
+	if err == nil || !strings.Contains(err.Error(), "gateway KMS key ARN is required") {
+		t.Fatalf("expected an empty ARN validation error, got %v", err)
+	}
+}
+
 func TestAWSKMSMapping(t *testing.T) {
 	const appID = "aec60ea2-dd85-483b-88ea-294096493cac"
 	const hostID = "afc24b01-6586-47cc-896a-8a5aed160b82"
@@ -94,6 +109,7 @@ func TestAWSKMSMapping(t *testing.T) {
 			name:  "MapManual",
 			call:  mapKMS,
 			query: []string{"result: mapCloudAccountExocomputeAccount", "shouldEnableAutomatedKeySharing: true", "manualRolePolicyJson"},
+			omit:  []string{"shouldEnableGatewayKeyCreation", "gatewayKmsKeyArnByAccount"},
 			vars:  mapVars,
 			reply: `{"isSuccess":true,"results":[{"applicationCloudAccountId":"APP_ID","manualRolePolicyJson":"{\"Version\":\"2012-10-17\"}"}]}`,
 			want:  exocompute.AWSKMSMappingAction{AppCloudAccountID: app, ManualRolePolicy: `{"Version":"2012-10-17"}`},
@@ -103,6 +119,39 @@ func TestAWSKMSMapping(t *testing.T) {
 			call:  mapKMS,
 			query: []string{"result: mapCloudAccountExocomputeAccount", "shouldEnableAutomatedKeySharing: true", "cloudFormationUrl", "templateUrl"},
 			vars:  mapVars,
+			reply: `{"isSuccess":true,"results":[{"applicationCloudAccountId":"APP_ID","cloudFormationUrl":"https://example.com/update","templateUrl":"https://example.com/template","isPendingApproval":true}]}`,
+			want: exocompute.AWSKMSMappingAction{
+				AppCloudAccountID: app, PendingApproval: true, CloudFormationURL: "https://example.com/update",
+				TemplateURL: "https://example.com/template",
+			},
+		},
+		{
+			name: "MapManualGateway",
+			call: func(ctx context.Context, api API) (any, error) {
+				return api.MapAWSCloudAccountWithKMSGatewayKey(ctx, app, host, gatewayKeyARN)
+			},
+			query: []string{"shouldEnableAutomatedKeySharing: true", "shouldEnableGatewayKeyCreation: true", "gatewayKmsKeyArnByAccount: $gatewayKmsKeyArnByAccount"},
+			vars: map[string]any{
+				"applicationCloudAccountId": appID,
+				"exocomputeCloudAccountId":  hostID,
+				"gatewayKmsKeyArnByAccount": []any{
+					map[string]any{"applicationCloudAccountId": appID, "gatewayKmsKeyArn": gatewayKeyARN},
+				},
+			},
+			reply: `{"isSuccess":true,"results":[{"applicationCloudAccountId":"APP_ID","isPendingApproval":true,"manualRolePolicyJson":"{\"Version\":\"2012-10-17\"}"}]}`,
+			want:  exocompute.AWSKMSMappingAction{AppCloudAccountID: app, PendingApproval: true, ManualRolePolicy: `{"Version":"2012-10-17"}`},
+		},
+		{
+			name: "MapCFTGateway",
+			call: func(ctx context.Context, api API) (any, error) {
+				return api.MapAWSCloudAccountWithKMSGatewayKey(ctx, app, host, "")
+			},
+			query: []string{"shouldEnableGatewayKeyCreation: true", "cloudFormationUrl", "templateUrl"},
+			vars: map[string]any{
+				"applicationCloudAccountId": appID,
+				"exocomputeCloudAccountId":  hostID,
+				"gatewayKmsKeyArnByAccount": []any{},
+			},
 			reply: `{"isSuccess":true,"results":[{"applicationCloudAccountId":"APP_ID","cloudFormationUrl":"https://example.com/update","templateUrl":"https://example.com/template","isPendingApproval":true}]}`,
 			want: exocompute.AWSKMSMappingAction{
 				AppCloudAccountID: app, PendingApproval: true, CloudFormationURL: "https://example.com/update",
@@ -213,6 +262,15 @@ func TestAWSKMSMapping(t *testing.T) {
 			query: []string{"result: updateManualKmsMapping", "errorMessage"},
 			omit:  []string{"gatewayKmsKeyArn"},
 			vars:  appVars,
+			reply: `{"results":[{"applicationCloudAccountId":"APP_ID","errorMessage":""}]}`,
+		},
+		{
+			name: "ConfirmGateway",
+			call: func(ctx context.Context, api API) (any, error) {
+				return nil, api.ConfirmAWSManualKMSMappingWithGatewayKey(ctx, app, gatewayKeyARN)
+			},
+			query: []string{"result: updateManualKmsMapping", "gatewayKmsKeyArn: $gatewayKmsKeyArn"},
+			vars:  map[string]any{"applicationCloudAccountId": appID, "gatewayKmsKeyArn": gatewayKeyARN},
 			reply: `{"results":[{"applicationCloudAccountId":"APP_ID","errorMessage":""}]}`,
 		},
 		{

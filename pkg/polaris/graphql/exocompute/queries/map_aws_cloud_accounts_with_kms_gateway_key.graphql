@@ -1,0 +1,28 @@
+mutation RubrikPolarisSDKRequest(
+    $applicationCloudAccountId: UUID!,
+    $exocomputeCloudAccountId: UUID!,
+    $gatewayKmsKeyArnByAccount: [AwsGatewayKmsKeyArnEntryInput!]!
+) {
+    result: mapCloudAccountExocomputeAccount(input: {
+        exocomputeCloudAccountId: $exocomputeCloudAccountId,
+        cloudAccountIds:          [$applicationCloudAccountId],
+        cloudVendor:              AWS,
+        cloudSpecificParams: {
+            awsParams: {
+                shouldEnableAutomatedKeySharing: true,
+                shouldEnableGatewayKeyCreation: true,
+                gatewayKmsKeyArnByAccount: $gatewayKmsKeyArnByAccount
+            }
+        }
+    }) {
+        isSuccess
+        results {
+            applicationCloudAccountId
+            cloudFormationUrl
+            errorMessage
+            isPendingApproval
+            manualRolePolicyJson
+            templateUrl
+        }
+    }
+}
