@@ -186,25 +186,34 @@ func writeCache(file string, token token, block cipher.Block) error {
 
 type unlockFunc func()
 
-// lockFile locks the file at the specified path. To unlock the file, call the
-// returned unlock function. The call will block until the lock can be obtained.
+// lockFile locks the file at the specified path. The lock is managed by the
+// operating system, so it is released automatically if the process exits
+// unexpectedly. The lock file itself is intentionally persistent: removing it
+// after unlocking could allow concurrent processes to lock different inodes.
 func lockFile(ctx context.Context, file string) (unlockFunc, error) {
-	lockFile := fmt.Sprintf("%s-lock", file)
+	lockPath := fmt.Sprintf("%s-lock", file)
+	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open lock file for %q: %w", file, err)
+	}
+
 	for {
-		f, err := os.OpenFile(lockFile, os.O_CREATE|os.O_EXCL, 0666)
-		if err == nil {
-			return func() {
-				_ = f.Close()
-				_ = os.Remove(lockFile)
-			}, nil
+		unlock, locked, err := tryLockFile(f)
+		if err != nil {
+			_ = f.Close()
+			return nil, fmt.Errorf("failed to lock file: %q: %w", file, err)
 		}
-		if !errors.Is(err, fs.ErrExist) {
-			return nil, fmt.Errorf("failed to lock file: %q", file)
+		if locked {
+			return func() {
+				_ = unlock()
+				_ = f.Close()
+			}, nil
 		}
 
 		select {
-		case <-time.After(1 * time.Second):
+		case <-time.After(100 * time.Millisecond):
 		case <-ctx.Done():
+			_ = f.Close()
 			return nil, ctx.Err()
 		}
 	}
