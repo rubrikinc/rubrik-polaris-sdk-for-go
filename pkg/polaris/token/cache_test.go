@@ -21,6 +21,7 @@
 package token
 
 import (
+	"bufio"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -29,8 +30,10 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	internalerrors "github.com/rubrikinc/rubrik-polaris-sdk-for-go/internal/errors"
 )
@@ -187,16 +190,92 @@ func TestReadInvalidTokenFromCache(t *testing.T) {
 
 func TestLockFile(t *testing.T) {
 	testFile := filepath.Join(t.TempDir(), "test-file")
-	assertFileNotExist(t, testFile+"-lock")
+	lockPath := testFile + "-lock"
 
-	// Lock file, no contention
+	// A pre-existing lock file must not be mistaken for an active lock.
+	if err := os.WriteFile(lockPath, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+
 	unlock, err := lockFile(t.Context(), testFile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertFileExist(t, testFile+"-lock")
+	assertFileExist(t, lockPath)
+
+	// A second holder must wait until the first holder releases the OS lock.
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := lockFile(ctx, testFile); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected deadline exceeded while lock is held, got %v", err)
+	}
+
 	unlock()
-	assertFileNotExist(t, testFile+"-lock")
+
+	// Keep the lock file in place to avoid inode replacement races.
+	assertFileExist(t, lockPath)
+	unlockAgain, err := lockFile(t.Context(), testFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unlockAgain()
+}
+
+func TestLockFileReleasedWhenProcessExits(t *testing.T) {
+	testFile := filepath.Join(t.TempDir(), "test-file")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestLockFileHelperProcess$")
+	cmd.Env = append(os.Environ(),
+		"GO_WANT_LOCK_FILE_HELPER=1",
+		"LOCK_FILE_HELPER_PATH="+testFile,
+	)
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+
+	line, err := bufio.NewReader(stdout).ReadString('\n')
+	if err != nil {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		t.Fatalf("lock helper did not acquire the lock: %v", err)
+	}
+	if line != "locked\n" {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		t.Fatalf("unexpected lock helper output: %q", line)
+	}
+
+	if err := cmd.Process.Kill(); err != nil {
+		_ = cmd.Wait()
+		t.Fatal(err)
+	}
+	_ = cmd.Wait()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	unlock, err := lockFile(ctx, testFile)
+	if err != nil {
+		t.Fatalf("lock was not released after process exit: %v", err)
+	}
+	unlock()
+}
+
+func TestLockFileHelperProcess(t *testing.T) {
+	if os.Getenv("GO_WANT_LOCK_FILE_HELPER") != "1" {
+		return
+	}
+
+	unlock, err := lockFile(context.Background(), os.Getenv("LOCK_FILE_HELPER_PATH"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = unlock // The parent forcibly terminates this process to simulate a crash.
+	_, _ = os.Stdout.WriteString("locked\n")
+	select {}
 }
 
 // TestReadLegacyCFBCache verifies that we can still read cache files encrypted with the old CFB format.
